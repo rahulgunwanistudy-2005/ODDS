@@ -116,6 +116,9 @@ export async function board(session: UserSession, projectId?: string, cursor?: s
     const view = await makeView(q, session, issue, false);
     return { q, view };
   }));
+  const thresholds = new Map(await Promise.all([...new Set(visible.map(({ q }) => q.projectId))].map(async id =>
+    [id, (await store.settings(id))?.threshold ?? 0.4] as const)));
+  const settled = visibleViews.filter(({view}) => view.resolution).sort((a, b) => b.view.resolution!.at - a.view.resolution!.at);
   const ordered = visibleViews.filter(({view}) => !view.resolution).sort((a, b) => {
     const risk = (item: typeof a) => (1 - (item.view.current?.p ?? 0.5)) / Math.max(1, (item.q.pinnedDeadline - now) / DAY);
     return risk(b) - risk(a) || a.q.pinnedDeadline - b.q.pinnedDeadline;
@@ -123,16 +126,16 @@ export async function board(session: UserSession, projectId?: string, cursor?: s
   const history = (await Promise.all(visibleViews.map(async ({ q, view }) => {
     const statuses = (await store.events(q.id)).flatMap(event => event.type === 'ON_TRACK' ? [event] : []).sort((a,b) => a.at - b.at);
     const days = dailySamples(view, now);
-    return days.map(day => ({ at: day.at, p: day.p, onTrack: statuses.findLast(item => item.at <= day.at)?.value ?? false }));
+    return days.map(day => ({ at: day.at, p: day.p, threshold: thresholds.get(q.projectId), onTrack: statuses.findLast(item => item.at <= day.at)?.value ?? false }));
   }))).flat();
   const recent = Array.from({ length: 14 }, (_, i) => {
     const sample = history.filter(day => Math.floor(day.at / DAY) === Math.floor(now / DAY) - 13 + i);
     return { at: (Math.floor(now / DAY) - 13 + i) * DAY, ...honesty(sample) };
   });
-  return { rows: ordered.map(({view}) => ({
+  return { rows: [...ordered, ...settled].map(({view}) => ({
     question: view.question, resolution: view.resolution, current: view.current ? { ...view.current, drivers: [] } : null,
     onTrack: view.onTrack, reality: view.reality,
-  })), honesty: { ...honesty(history), recent }, cursor: page.length === 40 ? page.at(-1)!.id : null };
+  })), honesty: { ...honesty(history), recent, threshold: projectId ? thresholds.get(projectId) ?? 0.4 : null }, cursor: page.length === 40 ? page.at(-1)!.id : null };
 }
 
 export async function saveForecast(input: unknown, session: UserSession) {

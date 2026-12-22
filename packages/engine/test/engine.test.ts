@@ -140,6 +140,7 @@ test('warning lead requires a continuous 48 hours below 50 percent', () => {
   a.equal(leadDays([...points, { at: DAY * 5, p: .8 }], DAY * 8), 5);
   a.equal(honesty([{ onTrack: false, p: .1 }]).share, null);
   a.deepEqual(honesty([{ onTrack: true, p: .39 }, { onTrack: true, p: .4 }, { onTrack: true, p: null }]), { days: 2, mismatches: 1, share: .5 });
+  a.deepEqual(honesty([{ onTrack: true, p: .45, threshold: .5 }, { onTrack: true, p: .45 }]), { days: 2, mismatches: 1, share: .5 });
 });
 test('evidence is canonical, masks identifiers, rejects the future and grounds driver text', () => {
   const items = [{ at: 2, type: 'comment', text: 'Grace Hopper blocked Test.Project 2.4 at https://example.com/a with ODS-42 and a@example.com.' },

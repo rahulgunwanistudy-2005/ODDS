@@ -100,7 +100,6 @@ export async function worker(event: AsyncEvent<Job>) {
       return;
     }
     if (body.kind === 'version') {
-      const questions = await store.list({ versionId: body.id, limit: 500 });
       const deleted = body.type === 'avi:jira:deleted:version' || body.type === 'avi:jira:merged:version';
       let version;
       if (!deleted) {
@@ -109,6 +108,8 @@ export async function worker(event: AsyncEvent<Job>) {
         const settings = await store.settings(String(version.projectId));
         if (settings?.enabled) await discoverVersion(version, settings, at);
       }
+      // Read after discovery so a new release gets its first odds from this event.
+      const questions = await store.list({ versionId: body.id, limit: 500 });
       for (const question of questions) {
         const settings = await store.settings(question.projectId);
         if (!settings?.enabled) continue;

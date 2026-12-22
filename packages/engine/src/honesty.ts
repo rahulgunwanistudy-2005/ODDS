@@ -16,8 +16,9 @@ export function leadDays(points: Timeline, firstJiraSlip: number, threshold = 0.
   return lead === null ? null : (firstJiraSlip - lead) / DAY;
 }
 
-export function honesty(days: readonly { onTrack: boolean; p: number | null }[], threshold = 0.4) {
+/** A day can carry its own project's threshold when the sample spans projects. */
+export function honesty(days: readonly { onTrack: boolean; p: number | null; threshold?: number }[], threshold = 0.4) {
   const observed = days.filter(day => day.onTrack && day.p !== null);
-  const mismatches = observed.filter(day => day.p! < threshold).length;
+  const mismatches = observed.filter(day => day.p! < (day.threshold ?? threshold)).length;
   return { days: observed.length, mismatches, share: observed.length ? mismatches / observed.length : null };
 }
