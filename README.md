@@ -51,7 +51,7 @@ flowchart LR
 | Jira triggers, scheduled trigger, queue and SQL | Discover, update and score questions against Jira |
 | Rovo agent, skill and actions | Ask for odds, explain changes and declare a scored ETA |
 
-Forecasts, reasons, and the installation-specific account pseudonyms stay in Forge SQL. The team pool starts with three distinct forecasters. Jira access is checked before question data reaches a UI or Rovo action. The application declares no external egress. Forge CLI eligibility and the Runs on Atlassian badge await registration and deployment. [Privacy details](docs/PRIVACY.md), [platform verification](docs/PLATFORM.md)
+Forecasts, reasons, and the installation-specific account pseudonyms stay in Forge SQL. The team pool starts with three distinct forecasters. Jira access is checked before question data reaches a UI or Rovo action. The application declares no external egress. The Forge CLI reports the deployed version eligible for the Runs on Atlassian program. [Privacy details](docs/PRIVACY.md), [platform verification](docs/PLATFORM.md)
 
 ## Evidence
 

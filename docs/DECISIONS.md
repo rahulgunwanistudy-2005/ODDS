@@ -16,4 +16,5 @@
 | Use the outside view for releases too | A new site needs a starting point for releases. The class is borrowed from dated issues and has not been validated for releases. A release never reads as done before Jira releases it. |
 | First evaluation attempt stopped before producing output | Due dates with mistyped years such as 0015 failed in the timezone conversion. Dates are now parsed directly in UTC, as the protocol states. No result existed before this fix. |
 | Make the Reality check delay configurable | The default stays 48 hours. The demo project uses 0 hours and a 50% threshold so a reviewer can see one in a single session. |
+| Load the built backend before every deploy | The first hosted version crashed on load because Forge's bundler treats default imports of CommonJS packages differently from the type checker. `npm run check:backend` reproduces that failure locally. |
 | Bundle the backend with esbuild before deploy | Forge's bundler could not emit output from the TypeScript configuration. `npm run deploy` builds `src/index.js` from `src/app.ts` first. |

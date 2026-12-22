@@ -10,7 +10,7 @@ Local implementation and verification are available in this repository. Codegeis
 | 3 · UI | Browser verified | All Jira surfaces are available as local previews, with light and dark screenshots. Playwright exercises forecasting, Reality checks, filters, demo controls and loading, empty, denied, error and resolved states. Nine Playwright cases passed, including browser and Node projection parity. Axe reported zero serious or critical violations on the checked views. Proof and Replay show real public Jira data. |
 | 4 · Agents | Wired, hosted verification pending | Bookmaker, the reusable capability and six actions share the live access checks. The hosted prompt script is prepared. Agent attribution remains an explicit declaration. |
 | 5 · Hardening | Partial | Unit/property coverage, TiDB integration, local browser checks, queue checkpoint logic, AI credit reservations and stable empty/error states. Hosted failure injection, end-to-end performance and clean-site verification are pending. |
-| 6 · Submission | Draft materials | README, judge guide, Devpost draft and video plan are available. Deployment, eligibility, judge link, video and submission are pending. |
+| 6 · Submission | Draft materials | README, judge guide, Devpost draft and video plan are available. The app is deployed and installed in the development environment, and Forge reports it eligible for Runs on Atlassian. Judge link, video and submission are pending. |
 
 ## Local verification
 
@@ -23,6 +23,6 @@ Local implementation and verification are available in this repository. Codegeis
 
 ## Release dependencies
 
-A Forge developer needs to accept Atlassian's registration and excess-usage billing terms. `forge register` then replaces the placeholder app ID in `manifest.yml`, followed by `forge lint`, deployment, install and `forge eligibility`. Keep the judge app unlicensed.
+The app is registered. `forge lint` passes with one warning: Forge will require an `app.rovo` field from 5 January 2027. Keep the judge app unlicensed.
 
-Every hosted behavior still needs a check on a real site: triggers, SQL migrations, Realtime, write-back, the demo seeder, Rovo and `forge eligibility`.
+These hosted behaviors still need a check on a real site: triggers, SQL migrations, Realtime, write-back, the demo seeder and Rovo.
