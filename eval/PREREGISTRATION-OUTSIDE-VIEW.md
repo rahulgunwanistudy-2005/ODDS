@@ -1,6 +1,6 @@
 # Pre-registration: the outside view
 
-Protocol version 1, 22 December 2026. This file is committed before any outcome, base rate or score is computed on the collected data. Before writing it, only the response schema, issue counts and open-year volumes were inspected. The separate protocol in `PREREGISTRATION.md` covers the full pool with the context forecaster and remains unrun.
+Protocol version 1, 22 December 2026. This file is committed before any outcome, base rate or score is computed on the collected data. Before any scoring, only the response schema, issue counts, and volumes by opening year and project were inspected. The separate protocol in `PREREGISTRATION.md` covers the full pool with the context forecaster and remains unrun.
 
 ## Question
 
@@ -15,7 +15,7 @@ When a Jira issue gets its first due date, how likely is it to be Done by that d
 ## Questions and outcomes
 
 - One question per issue. It opens when the first due date is set, at creation or later. The deadline is the end of that day in UTC and never moves.
-- Include a question when the issue is not Done at opening, the deadline is 1 to 365 days ahead, and the deadline is before collection. Exclude issues with a status that has no known category.
+- Include a question when the issue is not Done at opening, the deadline is 1 to 365 days ahead, and the deadline is before collection. Exclude issues with a status that has no known category. Changelog entries that set no due date before or after are ignored.
 - Outcome YES when the status category is Done at the deadline, reconstructed from the changelog. Otherwise NO. Reopened issues are judged by their state at the deadline.
 
 ## Splits
