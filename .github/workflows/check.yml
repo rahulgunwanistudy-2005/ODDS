@@ -1,0 +1,27 @@
+name: Odds checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    services:
+      tidb:
+        image: pingcap/tidb:v8.5.1
+        ports:
+          - 4407:4000
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run coverage
+      - run: node scripts/check-registration.mjs
+      - run: npm run test:sql
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ui

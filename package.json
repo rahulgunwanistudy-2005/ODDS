@@ -1,0 +1,52 @@
+{
+  "name": "odds",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "vite build --config static/vite.config.ts",
+    "dev": "vite --config static/vite.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test packages/engine/test/*.test.ts packages/backtest/test/*.test.ts",
+    "coverage": "node --experimental-test-coverage --test-coverage-lines=95 --test-coverage-include='packages/engine/src/*.ts' --test packages/engine/test/*.test.ts",
+    "check": "npm run typecheck && npm test && npm run build && npm run check:manifest",
+    "evaluate": "node packages/backtest/src/run.ts",
+    "bench": "node scripts/bench.ts",
+    "test:sql": "node --test src/db/repository.test.ts",
+    "test:ui": "playwright test",
+    "check:manifest": "node scripts/check-manifest.mjs",
+    "evaluate:context": "node packages/backtest/src/context.ts",
+    "evaluate:extract": "node packages/backtest/src/extract.ts"
+  },
+  "dependencies": {
+    "@atlaskit/tokens": "20.14.0",
+    "@forge/api": "8.6.1",
+    "@forge/bridge": "^5.0.0",
+    "@forge/events": "^2.0.0",
+    "@forge/llm": "1.1.2",
+    "@forge/realtime": "1.0.3",
+    "@forge/resolver": "2.0.2",
+    "@forge/sql": "4.0.13",
+    "@odds/engine": "0.1.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@forge/manifest": "^13.11.0",
+    "@playwright/test": "^1.56.1",
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "axe-core": "^4.11.2",
+    "mysql2": "^3.15.3",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}
