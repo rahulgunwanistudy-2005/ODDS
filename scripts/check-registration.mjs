@@ -12,7 +12,7 @@ if (text) {
   if (!/^[0-9a-f]{40}$/.test(result.preregistration)) throw new Error('Proof is missing a valid pre-registration commit.');
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
   git('merge-base', '--is-ancestor', result.preregistration, 'HEAD');
-  const protocol = git('show', result.preregistration + ':eval/PREREGISTRATION.md');
+  const protocol = git('show', result.preregistration + ':' + result.protocol);
   const commitTime = Date.parse(git('show', '-s', '--format=%cI', result.preregistration));
   const recorded = Date.parse(result.created);
   if (!Number.isFinite(recorded) || recorded <= commitTime) throw new Error('The pre-registration must predate proof generation.');
