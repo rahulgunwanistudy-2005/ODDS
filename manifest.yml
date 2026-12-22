@@ -174,3 +174,5 @@ permissions:
     - read:jira-user
     - write:jira-work
     - manage:jira-configuration
+    - read:project-version:jira
+    - write:project-version:jira

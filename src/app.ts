@@ -15,6 +15,8 @@ type Session = ReturnType<typeof service.userSession>;
 async function result<T>(run: () => Promise<T>): Promise<Result<T>> {
   try { return { ok: true, data: await run() }; }
   catch (error) {
+    // Forge shows its own approval prompt only when this error leaves the function.
+    if (error instanceof Error && error.name === 'NEEDS_AUTHENTICATION_ERR') throw error;
     if (error instanceof AppError) return { ok: false, kind: error.kind, message: error.message };
     if (error instanceof z.ZodError) return { ok: false, kind: 'invalid', message: error.issues[0]?.message ?? 'Check the supplied values.' };
     if (error instanceof JiraError && [401,403,404].includes(error.status)) return { ok: false, kind: 'forbidden', message: 'Your Jira account cannot access this item or perform this action.' };
