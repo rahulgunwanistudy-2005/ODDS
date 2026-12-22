@@ -23,6 +23,6 @@ Local implementation and verification are available in this repository. Codegeis
 
 ## Release dependencies
 
-A Forge developer needs to accept Atlassian's registration and excess-usage billing terms. A new app ID can then be supplied as `ODDS_FORGE_APP_ID`, followed by `forge lint`, deployment, install and `forge eligibility`. Keep the judge app unlicensed.
+A Forge developer needs to accept Atlassian's registration and excess-usage billing terms. `forge register` then replaces the placeholder app ID in `manifest.yml`, followed by `forge lint`, deployment, install and `forge eligibility`. Keep the judge app unlicensed.
 
 Every hosted behavior still needs a check on a real site: triggers, SQL migrations, Realtime, write-back, the demo seeder, Rovo and `forge eligibility`.

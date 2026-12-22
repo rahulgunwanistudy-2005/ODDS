@@ -1,8 +1,5 @@
-environment:
-  variables:
-    - ODDS_FORGE_APP_ID
 app:
-  id: ${ODDS_FORGE_APP_ID}
+  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
   runtime:
     name: nodejs22.x
     architecture: arm64
