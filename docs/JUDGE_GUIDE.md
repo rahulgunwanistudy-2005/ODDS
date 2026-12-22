@@ -12,19 +12,19 @@ The demo project holds no fake history and no simulated users. Its settings rais
 
 ## 2. See live odds
 
-Open **ODDSDEMO → Odds board**. Epics, releases and key issues appear with odds as the background job finishes. This can take a few minutes. Select **Refresh board** if needed.
+Open the **ODDSDEMO** project and choose **Odds board** from its tabs. If you don't see it, it is under **More**. Epics, releases and key issues appear with odds as the background job finishes. This can take a few minutes. Select **Refresh board** if needed.
 
 These first odds are the *outside view*: how often dated issues in the same position made their date in public Jira history. Throughput joins after 4 full weeks of project history. Team odds join after 3 people forecast.
 
 ## 3. Forecast, then catch a green status
 
-1. Open a demo epic and its **Odds** panel. Move the slider and save. Only you can see it, and no administrator can.
-2. Move the epic to **In Progress**. The odds change because the reference class changed. In Progress also counts as on track.
+1. Open a demo epic. Select the **apps** button beside its title and choose **Odds** to show the panel. Move the slider and save. Only you can see it, and no administrator can.
+2. Move the epic to **In Progress**. The odds change without a reload, usually within a minute, because the reference class changed. In Progress also counts as on track.
 3. If the odds are below 50%, a **Reality check** appears. Choose **Move Jira date** and give a reason. Jira gets the new date and a comment. The tape keeps the original pinned date and marks the change.
 
 ## 4. Watch Jira settle a question
 
-Release the **Pilot** version from the project's Releases page. Its question resolves as on time and its forecasters are scored. Epics resolve at the end of their due date, because an epic can be reopened before then.
+Release the **Pilot** version from the project's **Releases** page. Its question resolves as on time and its forecasters are scored. On **Odds board**, set **Show** to **Settled** to see the outcome. Epics resolve at the end of their due date, because an epic can be reopened before then.
 
 ## 5. Read the evidence
 
@@ -40,6 +40,8 @@ Open Rovo, choose **Bookmaker** and ask:
 
 - `Which work in ODDSDEMO is at risk?`
 - `Declare that agent "Release helper" will finish ODDSDEMO-1 by <a time 15 minutes from now, with time zone> at 80% confidence.`
+
+Rovo shows the details for review before anything is saved. Select **Confirm selected**.
 
 The promise appears under **Odds home → Agents** and is scored against Jira after that time.
 

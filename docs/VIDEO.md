@@ -1,6 +1,6 @@
 # Video script
 
-Target 3:30, limit 5:00. Record the installed app on a real Jira site. Set up the demo project first so odds are already visible. Read every number from the screen, and drop any beat that does not work on the site. Keep other apps out of frame.
+Target 3:30, limit 5:00. Record the installed app on a real Jira site. Set up the demo project first so odds are already visible. Read every number from the screen, and drop any beat that does not work on the site. Keep other apps out of frame: the apps button beside an issue title lists every installed app, so add the Odds panel to the epic before recording. Use an epic that is still in To Do, and allow up to a minute for the odds to change after a status move (cut the wait).
 
 | Time | Show | Say |
 | --- | --- | --- |
