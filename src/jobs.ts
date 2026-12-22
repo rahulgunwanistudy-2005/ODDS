@@ -5,7 +5,7 @@ import type { AsyncEvent } from '@forge/events';
 import { migrate, store } from './db/forge.ts';
 import { discoverIssue, discoverVersion, recordVersion, refreshQuestion } from './lifecycle.ts';
 import { Jira } from './platform/jira.ts';
-import { botForecasts } from './platform/bots.ts';
+import { botForecasts, outsideForecast } from './platform/bots.ts';
 import { JiraError } from './errors.ts';
 
 type Job = (
@@ -95,6 +95,7 @@ export async function worker(event: AsyncEvent<Job>) {
         if (!original?.enabled) continue;
         const fresh = original.statusField === 'status' ? issue : await jira.issue(body.id, original.statusField);
         await refreshQuestion(question, original, jira, at, { issue: fresh });
+        await outsideForecast(question, at, jira, fresh);
       }
       return;
     }
@@ -116,6 +117,7 @@ export async function worker(event: AsyncEvent<Job>) {
           await recordVersion(question, released, body.observedAt, String(body.observedAt) + ':' + body.type);
         }
         await refreshQuestion(question, settings, jira, at, { deleted, version });
+        if (!deleted) await outsideForecast(question, at, jira);
       }
       return;
     }
@@ -132,12 +134,15 @@ export async function worker(event: AsyncEvent<Job>) {
         await store.put(checkpoint, { index: index + 1 });
       }
       if (page.nextPageToken && !page.isLast) await enqueue({ ...body, token: page.nextPageToken });
+      // Forecast new questions now instead of waiting for the next clock tick.
+      else await enqueue({ kind: 'sweep', projectId: body.projectId });
     } else {
       const page = await store.list({ projectId: body.projectId, cursor: body.cursor, limit: 15 });
       for (let index = saved?.index ?? 0; index < page.length; index++) {
         const question = page[index];
         try {
           await refreshQuestion(question, settings, jira, at);
+          await outsideForecast(question, at, jira);
           await botForecasts(question, settings, at, jira);
           if (settings.nudge) await nudgeOwner(question, jira, at);
         } catch (error) {

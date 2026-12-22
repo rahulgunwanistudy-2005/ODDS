@@ -1,5 +1,6 @@
 import Resolver from '@forge/resolver';
 import { z } from 'zod';
+import { describeOutside } from '@odds/engine';
 import { store } from './db/forge.ts';
 import { AppError, JiraError } from './errors.ts';
 import type { Result } from './contracts.ts';
@@ -102,7 +103,7 @@ export const explainMove = (event: Action) => run(event, async session => {
   const moves = view.points.flatMap((point, i) => {
     const prior = view.points[i - 1]?.p;
     return point.at >= since && point.p !== null && prior != null ? [{
-      at: point.at, change: point.p - prior, p: point.p, drivers: point.drivers,
+      at: point.at, change: point.p - prior, p: point.p, drivers: point.drivers, because: point.reference ? describeOutside(point.reference.key) : null,
     }] : [];
   }).sort((a,b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 5);
   return { moves, drifts: view.drifts.filter(drift => drift.at >= since) };

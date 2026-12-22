@@ -50,14 +50,14 @@ async function canWrite(session: UserSession, question: Question, issue: JiraIss
     : session.jira.permission('ADMINISTER_PROJECTS', { projectId: question.projectId });
 }
 
-export function riskSince(view: ReturnType<typeof publicView>, threshold: number, now: number): number | null {
+export function riskSince(view: ReturnType<typeof publicView>, threshold: number, now: number, hold = 2 * DAY): number | null {
   if (view.resolution || view.onTrack !== true || !view.current || view.current.p === null || view.current.p >= threshold) return null;
   let since = view.current.at;
   for (const point of view.points.toReversed()) {
     if (point.p === null || point.p >= threshold) break;
     since = point.at;
   }
-  return now - since >= 2 * DAY ? since : null;
+  return now - since >= hold ? since : null;
 }
 async function makeView(q: Question, session: UserSession, issue: JiraIssue | null, own: boolean): Promise<QuestionView> {
   const [events, settings, actor] = await Promise.all([
@@ -66,12 +66,14 @@ async function makeView(q: Question, session: UserSession, issue: JiraIssue | nu
   const view = publicView(events, actor);
   const now = Date.now();
   const status = events.filter(event => event.type === 'ON_TRACK').sort((a,b) => a.at - b.at).at(-1);
-  const since = riskSince(view, settings?.threshold ?? 0.4, now);
+  const holdHours = settings?.holdHours ?? 48;
+  const hold = holdHours * 3_600_000;
+  const since = riskSince(view, settings?.threshold ?? 0.4, now, hold);
   const aligned = since === null ? null : Math.max(since, status?.at ?? since);
-  const open = Boolean(settings?.enabled) && aligned !== null && now < q.pinnedDeadline && now - aligned >= 2 * DAY &&
+  const open = Boolean(settings?.enabled) && aligned !== null && now < q.pinnedDeadline && now - aligned >= hold &&
     !await store.reality(q.id, aligned);
   return { ...view, question: view.question ? { ...view.question, createdBy: view.question.createdBy === 'system' ? 'system' : 'declared' } : null,
-    reality: open && aligned !== null ? { since: aligned, canAct: own && await canWrite(session, q, issue) } : null };
+    reality: open && aligned !== null ? { since: aligned, canAct: own && await canWrite(session, q, issue), holdHours } : null };
 }
 
 export async function issueView(key: string, session: UserSession) {

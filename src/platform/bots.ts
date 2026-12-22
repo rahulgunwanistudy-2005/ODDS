@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
 import { chat } from '@forge/llm';
-import { DAY, evidenceWindow, FORECAST_INSTRUCTIONS, groundDrivers, monteCarlo, reduceLedger } from '@odds/engine';
-import type { Question } from '@odds/engine';
+import { DAY, evidenceWindow, FORECAST_INSTRUCTIONS, groundDrivers, hasMoved, monteCarlo, OUTSIDE_TABLE, outsideKeys, outsideReference, reduceLedger, stageOf } from '@odds/engine';
+import type { Question, Stage } from '@odds/engine';
 import { store } from '../db/forge.ts';
 import { modelSchema } from '../contracts.ts';
 import type { Settings } from '../contracts.ts';
 import { AppError } from '../errors.ts';
 import { Jira, textFromAdf } from './jira.ts';
+import type { JiraIssue } from './jira.ts';
 import { tick } from './ticks.ts';
 
 export const MODEL = 'claude-haiku-5-5';
@@ -66,6 +67,35 @@ async function collect(q: Question, at: number, math: number | null, jira: Jira)
   for (const link of issue.fields.issuelinks ?? []) items.push({ at: Date.parse(issue.fields.updated), type: 'link', text: link.type.name });
   return evidenceWindow({ at, deadline: q.pinnedDeadline, math, items, people,
     names: [issue.fields.project.name, issue.fields.project.key], versions: (issue.fields.fixVersions ?? []).map(v => v.name) });
+}
+
+async function stage(q: Question, jira: Jira, issue?: JiraIssue): Promise<Stage | null> {
+  if (q.subject.type === 'issue') return stageOf((issue ?? await jira.issue(q.subject.id)).fields.status.statusCategory.key);
+  if (!q.versionId) return null;
+  // A release still has to be shipped after its last issue closes, so it never reads as done here.
+  const started = await jira.search('project = ' + q.projectId + ' AND fixVersion = ' + q.versionId + ' AND statusCategory != "To Do"', undefined, 1, ['status']);
+  return started.issues.length ? 'active' : 'todo';
+}
+/** Public reference class for work in this position. Needs no local history, so every question has odds from day one. */
+export async function outsideForecast(q: Question, at: number, jira: Jira, issue?: JiraIssue) {
+  if (q.kind === 'MANUAL' || at >= q.pinnedDeadline) return;
+  const ledger = reduceLedger(await store.events(q.id));
+  if (ledger.resolution) return;
+  const current = await stage(q, jira, issue);
+  if (!current) return;
+  const drift = ledger.drifts.at(-1);
+  const state = { stage: current, moved: drift ? hasMoved(drift.deadline, q.pinnedDeadline) : false, daysLeft: (q.pinnedDeadline - at) / DAY };
+  const [key] = outsideKeys(state);
+  if (ledger.forecasts.get('outside')?.reference?.key === key) return;
+  const { p, n } = outsideReference(OUTSIDE_TABLE, state);
+  const performance = await store.performance('outside', at);
+  await store.saveProfile({ id: 'outside', kind: 'outside', label: 'Outside view', opted_in: true, declared_by: null });
+  const changed = await store.append(q.id, 'outside:' + key + ':' + at, events => {
+    const latest = reduceLedger(events);
+    return latest.resolution || latest.forecasts.get('outside')?.reference?.key === key ? null
+      : { type: 'FORECAST', at, kind: 'outside', forecasterId: 'outside', p, performance, reference: { key, n } };
+  });
+  if (changed) await tick(q.id);
 }
 
 function publicMath(events: readonly import('@odds/engine').LedgerEvent[], mathDone: boolean) {

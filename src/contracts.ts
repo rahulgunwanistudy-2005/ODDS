@@ -11,12 +11,13 @@ export const settingsSchema = z.object({
   statusField: z.string().regex(/^(status|customfield_\d+)$/),
   onTrackValue: z.string().trim().min(1).max(100),
   threshold: z.number().min(0.1).max(0.9),
+  holdHours: z.number().int().min(0).max(168).default(48),
   ai: z.boolean(),
   nudge: z.boolean().default(false),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 export function defaults(projectId: string): Settings {
-  return { projectId, enabled: false, timezone: 'UTC', keyLabel: 'odds-key', statusField: 'status', onTrackValue: 'indeterminate', threshold: 0.4, ai: false, nudge: false };
+  return { projectId, enabled: false, timezone: 'UTC', keyLabel: 'odds-key', statusField: 'status', onTrackValue: 'indeterminate', threshold: 0.4, holdHours: 48, ai: false, nudge: false };
 }
 
 export const forecastInput = z.object({
@@ -36,7 +37,7 @@ export const modelSchema = z.object({
 }).strict();
 
 export type QuestionView = ReturnType<typeof publicView> & {
-  reality: { since: number; canAct: boolean } | null;
+  reality: { since: number; canAct: boolean; holdHours: number } | null;
 };
 export type BoardRow = Pick<QuestionView, 'question' | 'resolution' | 'current' | 'onTrack' | 'reality'>;
 export type Track = { label: string; declaredBy?: string; n: number; brier: number | null; logLoss: number | null; calibration?: ReturnType<typeof import('@odds/engine').reliability> };

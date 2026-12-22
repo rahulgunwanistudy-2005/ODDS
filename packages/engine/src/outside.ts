@@ -31,6 +31,17 @@ export function outsideReference(table: OutsideTable, state: OutsideState): { p:
   return { p, n: table.cells[keys[0]]?.n ?? 0 };
 }
 
+/** Plain words for a reference class, for the tape and the agent. */
+export function describeOutside(key: string): string {
+  const [stage, cut, moved] = key.split('/');
+  const index = Number(cut);
+  const from = index ? OUTSIDE_CUTS[index - 1] : 0;
+  const range = index >= OUTSIDE_CUTS.length ? 'more than ' + from + ' days left'
+    : index === 0 ? 'a day or less left' : from + ' to ' + OUTSIDE_CUTS[index] + ' days left';
+  return ({ todo: 'Not started', active: 'In progress', done: 'Marked done' }[stage] ?? stage) + ', ' + range +
+    (moved === 'moved' ? ', Jira date moved past the pinned date' : '');
+}
+
 export type OutsideChange = { at: number; stage?: Stage; moved?: boolean };
 /** Every moment the reference class changes between opening and end, including calendar cuts. */
 export function outsideTimeline(open: number, deadline: number, end: number, initial: Stage, changes: readonly OutsideChange[]) {

@@ -1,10 +1,11 @@
 import type { Driver, Question, Resolution } from './question.ts';
 import { DEFAULT_PARAMETERS, PoolAccumulator } from './pool.ts';
 import type { Parameters, Pool, Vote } from './pool.ts';
+export type Reference = { key: string; n: number };
 type Base = { seq: number; at: number };
 export type LedgerEvent = Base & (
   | { type: 'QUESTION_OPENED'; question: Question }
-  | ({ type: 'FORECAST'; reason?: string; evidenceHash?: string; drivers?: Driver[] } & Vote)
+  | ({ type: 'FORECAST'; reason?: string; evidenceHash?: string; drivers?: Driver[]; reference?: Reference } & Vote)
   | { type: 'BOT_UNAVAILABLE'; kind: 'ai' | 'math'; evidenceHash?: string; message: string; withdraw?: boolean }
   | { type: 'DATE_DRIFT'; deadline: number | null }
   | { type: 'ON_TRACK'; value: boolean }
@@ -13,7 +14,7 @@ export type LedgerEvent = Base & (
   | { type: 'REOPENED'; evidence: string }
 );
 export type NewEvent = LedgerEvent extends infer E ? E extends LedgerEvent ? Omit<E, 'seq'> : never : never;
-export type Point = Pool & { at: number; drivers: Driver[] };
+export type Point = Pool & { at: number; drivers: Driver[]; reference?: Reference };
 export type Ledger = {
   question: Question | null; resolution: Resolution | null;
   forecasts: Map<string, Extract<LedgerEvent, { type: 'FORECAST' }>>;
@@ -54,7 +55,8 @@ export function reduceLedger(events: readonly LedgerEvent[], asOf = Infinity, pa
         {
           const aggregate = pool.value();
           if (event.kind !== 'human' || aggregate.humanCount !== null) {
-            state.points.push({ at: event.at, ...aggregate, drivers: event.kind === 'ai' ? (event.drivers ?? []) : [] });
+            state.points.push({ at: event.at, ...aggregate, drivers: event.kind === 'ai' ? (event.drivers ?? []) : [],
+              ...(event.kind === 'outside' && event.reference ? { reference: event.reference } : {}) });
           }
         }
         break;

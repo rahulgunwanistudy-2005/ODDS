@@ -6,7 +6,7 @@ export type Parameters = {
   extremity: number; priorStrength: number; kindWeights: Record<ForecasterKind, number>; aiCalibration: Calibration;
 };
 export const DEFAULT_PARAMETERS: Parameters = {
-  extremity: 1, priorStrength: 12, kindWeights: { human: 1, math: 1, ai: 0.65, agent: 0, outside: 1 },
+  extremity: 1, priorStrength: 12, kindWeights: { human: 1, math: 1, ai: 0.65, agent: 0, outside: 0.35 },
   aiCalibration: { method: 'identity' },
 };
 export type Performance = { n: number; brier: number };

@@ -36,7 +36,7 @@ export async function seedDemo(jira: Jira, accountId: string) {
       });
       state = { project, versions: [], epics: [], done: 0 };
       await store.put('demo-project', state);
-      await store.saveSettings({ ...defaults(String(project.id)), enabled: true });
+      await store.saveSettings({ ...defaults(String(project.id)), enabled: true, threshold: 0.5, holdHours: 0 });
     } finally { await store.release('demo-creating'); }
   }
   if (state.done >= 36) {
