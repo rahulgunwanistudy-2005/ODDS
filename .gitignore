@@ -1,5 +1,6 @@
 node_modules/
 dist/
+src/index.js
 .forge/
 .env*
 !.env.example

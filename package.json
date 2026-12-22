@@ -10,7 +10,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "vite build --config static/vite.config.ts",
+    "build": "npm run build:backend && vite build --config static/vite.config.ts",
+    "build:backend": "esbuild src/app.ts --bundle --platform=node --target=node22 --format=esm --outfile=src/index.js --external:@forge/* --external:zod",
+    "deploy": "npm run build && forge deploy",
     "dev": "vite --config static/vite.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test packages/engine/test/*.test.ts packages/backtest/test/*.test.ts",
@@ -47,6 +49,7 @@
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
     "axe-core": "^4.11.2",
+    "esbuild": "0.28.2",
     "mysql2": "^3.15.3",
     "typescript": "5.9.3",
     "vite": "7.3.8"
