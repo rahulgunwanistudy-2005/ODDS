@@ -13,3 +13,9 @@ export async function migrate() {
   for (const [name, ddl] of Object.entries(migrations)) migrationRunner.enqueue('001_' + name, ddl);
   await migrationRunner.run();
 }
+
+// A new installation can receive its first request before the install event has created the tables.
+export function missingTable(error: unknown) {
+  const debug = (error as { context?: { debug?: { errno?: number; code?: string; message?: string } } } | null)?.context?.debug;
+  return debug?.errno === 1146 || debug?.code === 'ER_NO_SUCH_TABLE' || /doesn't exist/i.test(debug?.message ?? '');
+}

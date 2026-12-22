@@ -2,7 +2,7 @@ import ResolverModule from '@forge/resolver';
 import { z } from 'zod';
 import { deadlineDate, describeOutside } from '@odds/engine';
 import type { Question } from '@odds/engine';
-import { store } from './db/forge.ts';
+import { migrate, missingTable, store } from './db/forge.ts';
 import { AppError, JiraError } from './errors.ts';
 import type { Result } from './contracts.ts';
 import { queueProject, queueIssue } from './jobs.ts';
@@ -14,7 +14,14 @@ export { installed, scheduled, jiraEvent, worker } from './jobs.ts';
 
 type Session = ReturnType<typeof service.userSession>;
 async function result<T>(run: () => Promise<T>): Promise<Result<T>> {
-  try { return { ok: true, data: await run() }; }
+  try {
+    try { return { ok: true, data: await run() }; }
+    catch (error) {
+      if (!missingTable(error)) throw error;
+      await migrate();
+      return { ok: true, data: await run() };
+    }
+  }
   catch (error) {
     // Forge shows its own approval prompt only when this error leaves the function.
     if (error instanceof Error && error.name === 'NEEDS_AUTHENTICATION_ERR') throw error;
@@ -22,7 +29,8 @@ async function result<T>(run: () => Promise<T>): Promise<Result<T>> {
     if (error instanceof z.ZodError) return { ok: false, kind: 'invalid', message: error.issues[0]?.message ?? 'Check the supplied values.' };
     if (error instanceof JiraError && [401,403,404].includes(error.status)) return { ok: false, kind: 'forbidden', message: 'Your Jira account cannot access this item or perform this action.' };
     if (error instanceof JiraError && error.status === 429) return { ok: false, kind: 'unavailable', message: 'Jira is receiving too many requests. Try again shortly.' };
-    console.error('Odds operation failed', error instanceof Error ? error.name : 'unknown');
+    const code = (error as { code?: unknown } | null)?.code;
+    console.error('Odds operation failed', error instanceof Error ? error.name : 'unknown', typeof code === 'string' ? code : '');
     return { ok: false, kind: 'unavailable', message: 'Odds could not complete the request. Try again shortly.' };
   }
 }
