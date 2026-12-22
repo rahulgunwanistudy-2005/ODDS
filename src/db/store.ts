@@ -66,9 +66,10 @@ export class Store {
       if (value) { clauses.push(column + '=?'); args.push(value); }
     }
     if (filter.cursor) { clauses.push('id>UNHEX(?)'); args.push(uuid(filter.cursor)); }
-    args.push(Math.min(500, filter.limit ?? 100));
+    // Forge SQL rejects a bound LIMIT, so only a bounded integer is written into the statement.
+    const limit = Math.max(1, Math.min(500, Math.trunc(filter.limit ?? 100) || 1));
     const {rows} = await this.db.execute<{ definition: Json }>(
-      'SELECT definition FROM question' + (clauses.length ? ' WHERE ' + clauses.join(' AND ') : '') + ' ORDER BY id LIMIT ?', args);
+      'SELECT definition FROM question' + (clauses.length ? ' WHERE ' + clauses.join(' AND ') : '') + ' ORDER BY id LIMIT ' + limit, args);
     return rows.map(row => parse(row.definition));
   }
   async open(question: Question): Promise<Question> {

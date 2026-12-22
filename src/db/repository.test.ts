@@ -16,6 +16,7 @@ test('production migrations, private forecasts, racing writes, dedupe, scores an
   const pool = mysql.createPool({ ...connection, database, connectionLimit: 8 });
   const store = new Store({
     async execute<T>(sql: string, args: (string | number | null)[]) {
+      a.doesNotMatch(sql, /\b(LIMIT|OFFSET)\s+\?/i, 'Forge SQL rejects bound limits');
       const [rows] = await pool.execute(sql, args);
       return { rows: Array.isArray(rows) ? rows as T[] : [], affected: Array.isArray(rows) ? 0 : (rows as ResultSetHeader).affectedRows };
     },
@@ -32,6 +33,8 @@ test('production migrations, private forecasts, racing writes, dedupe, scores an
     const duplicate = await store.open({ ...q, id: randomUUID(), pinnedDeadline: at + 2 * DAY });
     a.equal(duplicate.id, q.id);
     a.equal(duplicate.pinnedDeadline, q.pinnedDeadline);
+    a.deepEqual((await store.list({ projectId: '1000', limit: 15 })).map(item => item.id), [q.id]);
+    a.deepEqual(await store.list({ projectId: '1000', cursor: q.id, limit: 15 }), []);
     const people = await Promise.all(['one', 'two', 'three', 'admin'].map(account => store.actor(account)));
     a.equal(await store.actor('one'), people[0]);
     a.notEqual(people[0], 'one');
