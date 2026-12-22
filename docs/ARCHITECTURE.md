@@ -16,12 +16,14 @@ The engine projects each public point with running log-odds sums. SQL persists t
 
 ## Models and evidence
 
+The outside view looks up how often dated issues at the same stage, with the same time left and the same date-move state, were Done by their first due date in public Apache Jira history before 2019. Sparse cells shrink toward broader ones. It needs no local history, runs on each Jira event and sweep, and appends to the ledger only when its reference class changes. The same function produced the published evaluation. Releases borrow the issue classes, which has not been validated.
+
 Monte Carlo resamples project throughput from up to twelve completed weeks. The model needs four complete weeks, including zero-completion weeks. In a tenant without that history the math source is unavailable. Releases use unresolved fixVersion scope. Epics use Jira child issues. Jira status and availability can differ from the available historical data.
 
 The optional model has an installation-wide reservation cap, independent of Jira project settings. It sees masked text from the subject and a bounded set of timestamps, past issue activity, and broadly visible comments. A driver quote must appear in the masked evidence text. Prompts treat Jira text as data. Issue linkage contributes relation types, without fetching text from potentially restricted linked issues. There is no live outbound model call outside Forge.
 
-Historical intake and forecast calls run outside Forge. Data preparation has to establish historical release timing, scope and deadlines from observable events. Cached context outputs must match the committed protocol, the source digest and prompt digest. Proof and Replay can then use the same projection and scoring engine.
+For the full-pool protocol, historical intake and forecast calls run outside Forge. Data preparation has to establish historical release timing, scope and deadlines from observable events. Cached context outputs must match the committed protocol, the source digest and prompt digest. Proof and Replay can then use the same projection and scoring engine.
 
 ## Reality checks
 
-A question must remain below the configured threshold while Jira shows on track for at least 48 hours. The assignee can act on an issue. Project administration is required for release write-back. The Jira edit and issue comment share a request. A version date write is recorded in the app audit because Jira versions do not have issue comments. A database claim prevents two owners from applying the same alert. An ambiguous upstream outcome leaves a claim for reconciliation to avoid a second write.
+A question must remain below the configured threshold while Jira shows on track for the project's configured delay, 48 hours by default. The assignee can act on an issue. Project administration is required for release write-back. The Jira edit and issue comment share a request. A version date write is recorded in the app audit because Jira versions do not have issue comments. A database claim prevents two owners from applying the same alert. An ambiguous upstream outcome leaves a claim for reconciliation to avoid a second write.

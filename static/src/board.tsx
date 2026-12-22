@@ -29,7 +29,7 @@ export function Board({ host }: { host: Host }) {
         end={<button className="button" onClick={state.reload}>Refresh board</button>} />}
     {state.error ? <Problem error={state.error} retry={state.reload} /> : !state.data && state.loading ? <Skeleton /> : <>
       {!widget && <div className="board-top"><div className="honesty"><h2>Status honesty</h2>
-        <strong>{percent(record?.share)}</strong><p>{record?.days ? record.mismatches + ' of ' + record.days + ' on-track work-item days had odds below 40%.' :
+        <strong>{percent(record?.share == null ? null : 1 - record.share)}</strong><p>{record?.days ? 'Share of on-track days the odds agreed with. On ' + record.mismatches + ' of ' + record.days + ' work-item days, odds were below 40%.' :
           'A 14-day view appears after on-track work has pooled forecasts.'}</p>
         {record?.recent?.some(day => day.share !== null) && <svg className="honesty-trend" viewBox="0 0 280 40" role="img" aria-label="Daily share of mismatched on-track work in the last 14 days">
           {record.recent.map((day, i) => day.share === null ? null : <rect key={day.at} x={i * 20 + 3} y={38 - Math.max(2, day.share * 35)}

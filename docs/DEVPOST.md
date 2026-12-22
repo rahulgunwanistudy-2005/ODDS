@@ -1,37 +1,45 @@
-# Devpost draft
+# Devpost entry
 
-**Entry** Odds for Jira  
-**Category** Apps for Software Teams  
-**Bonus** Best Agents
+**Name:** Odds for Jira
+**Tagline:** Status says on track. Odds tells you the chance it ships on time, then lets Jira keep score.
+**Category:** Apps for Software Teams
+**Bonus:** Best Agents
 
-## Inspiration
+## The problem
 
-A date can look safe in a Jira status report long after the team has learned otherwise. A dependency slips, the scope grows, or a person who knows the work gets pulled into another priority. The summary still says On track because a categorical status is easy to maintain and hard to challenge. Atlassian’s Loop calls this watermelon status reporting.
+We followed 1,774 dated issues across 77 Apache Jira projects, from the day each one got a due date. Only 34% were Done by that date. In 94% of the misses, the date in Jira had not moved before it passed.
 
-Odds began with a question a team can answer more precisely. What is the chance this work ships by the date we originally put in Jira?
+Engineering leads and release managers plan around those dates. The people doing the work often know sooner, but "On track" has no field for doubt. Atlassian's Loop calls the result watermelon status reporting: green outside, red inside.
 
-## What it does
+## What Odds does
 
-Odds creates a forecast question from an epic with a due date, a dated release, or a marked issue assigned to a version. Each question pins the date when it is created. Team members forecast from the issue panel with a slider and an optional private reason. Nobody else, including an administrator, can see an individual forecast. The team component only enters the pool after three people contribute.
+Odds turns every dated epic, release and key issue in Jira into a question: will this ship by the date first promised?
 
-A throughput model runs Monte Carlo simulations using the project’s resolved work. An optional Forge context forecaster reads masked issue evidence. It can surface a blocker or a scope change the throughput model cannot see. Quotes shown as drivers have to match actual evidence supplied to the model. A credit cap controls optional model usage, and the rest of the app works with AI disabled.
+- **Private team forecasts.** One slider in the issue panel. Nobody sees another person's forecast, including administrators. The team number appears once three people have forecast.
+- **Machine forecasts.** Monte Carlo on the project's own throughput, an outside view from public Jira history so a new project has odds from the first day, and an optional Forge LLM forecaster that must quote its evidence.
+- **Reality checks.** When Jira says on track and the odds disagree, the owner can move the date, flag the risk or hold with a reason.
+- **Jira keeps score.** The original date stays pinned. When it passes or the release ships, Odds resolves the question and scores every forecaster.
 
-The Odds tape puts the probability series next to the original deadline and any later Jira date changes. When Jira continues to show On track while the odds remain low for 48 hours, the owner gets a Reality check. They can move the Jira date, flag the risk, or keep the date and leave a reason. The original forecast question keeps its deadline.
+## Agents that answer for their promises
 
-Jira then settles the question. An epic is judged by its status at the deadline, and a version by its observed release. Scoring accounts for how long each forecast was in effect, so a good early forecast earns more credit than a last-minute revision.
+Bookmaker, a Rovo agent, finds at-risk work and explains why odds moved. The reusable `odds-check` skill gives other agents the same six actions. An agent that takes on work can declare an ETA and a confidence, and Jira later scores it. Labels are shown as declared by the user who invoked the agent, because that is all the platform can confirm.
 
-## Why agents matter
+## We tested it, and published a null result
 
-Bookmaker can find at-risk work and explain forecast moves using the same app permissions as the Jira interface. The reusable Odds skill asks agents to check delivery odds before promising a date. An agent can declare its own ETA with a confidence, which creates a question that Jira can score. This turns an agent’s promise into a reviewable record. The agent label is presented as a declaration made by the invoking Jira user.
+We committed the evaluation plan to git before computing a single outcome. The question was whether our outside view beats a constant base rate while work is still open. It did not do so reliably: the Brier difference was −0.0066, with a 95% interval from −0.0186 to +0.0082. Taking the due date at face value was far worse than either (0.647 against 0.218).
 
-## How it is built
+The app shows all of this on its Proof page. It also shaped the design: status and time left are not enough, so the outside view gets a low weight and Odds asks the people doing the work.
 
-Odds uses Forge Custom UI for the issue, project, settings, global and dashboard surfaces. Jira events and a scheduled sweep send work through an asynchronous queue. Forge SQL holds the question definitions, append-only ledger and derived scores. Realtime sends a refresh signal after an authorized change. The same TypeScript engine turns ledger events into live and historical tapes.
+## How we built it
 
-Separating a planned date from an observed release time was an important design choice. Jira can contain a current version date without recording when that date was originally chosen or when the release actually occurred. The historical protocol requires timestamped observations before the harness can use a record for evaluation. The same boundary applies to comments and scope changes. The model sees the evidence available at the forecast time.
+Odds is a Forge app with an issue panel, issue context, project page, global page, admin page and dashboard widget, all in Custom UI with Atlassian design tokens. Jira events and a five-minute trigger feed an async queue. Forge SQL stores an append-only ledger, and Realtime refreshes open panels. One TypeScript engine produces the live odds, the replays and the evaluation, so all three follow the same rules. The app declares no external network access.
 
-## Evidence and current build
+## What was hard
 
-The local implementation has been exercised with a TiDB database and in browser tests in both Jira themes. The evaluation protocol defines a primary paired comparison against throughput, test splits by time and Jira site, and a separate 2026 cohort. Evaluation remains pending until the required pre-registration is committed. The release story will use the measured result, including an inconclusive or negative result if that is what the data shows.
+- **Knowing what was true at the time.** Current Jira data leaks the future. Questions are rebuilt from changelogs, using only what was visible on each date.
+- **Privacy in a pooled number.** A changing average can reveal a vote. Below three forecasters, Odds shows no team number and sends no refresh signal.
+- **Dates that move.** If an edit reset the question, anyone could edit their way to a perfect record. Edits are recorded beside the original date.
 
-The next release gates are a registered Forge installation, event and model verification, and a fresh-site walkthrough with real public release episodes. The available source previews demonstrate the product flow with labeled test fixtures.
+## What's next
+
+Backtest the full pool with team-like forecasts and the context model, under the second protocol already in the repository. Then test whether seeing the odds changes how early teams move their dates.
