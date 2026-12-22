@@ -44,7 +44,7 @@ export function Board({ host }: { host: Host }) {
       {rows.length === 0 ? <Empty title={state.data?.rows.length ? 'No matching work' : 'No dated work here yet'}>
         {state.data?.rows.length ? 'Change the filters or search by a different title.' : 'Add a due date to an epic or a release date to a version in an Odds-enabled project.'}</Empty>
         : <div className="table-scroll board-table"><table><caption className="sr">Forecast questions ordered by delivery risk</caption>
-          <thead><tr><th>Work item</th><th>Pinned date</th><th>On-time odds</th>{!widget && <th>{filter === 'settled' ? 'Outcome' : 'Jira status'}</th>}</tr></thead>
+          <thead><tr><th scope="col">Work item</th><th scope="col">Pinned date</th><th scope="col">On-time odds</th>{!widget && <th scope="col">{filter === 'settled' ? 'Outcome' : 'Jira status'}</th>}</tr></thead>
           <tbody>{(widget ? rows.slice(0, 8) : rows).map(row => {
             const q = row.question!;
             const p = row.current?.p;

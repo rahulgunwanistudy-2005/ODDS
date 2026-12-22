@@ -61,7 +61,7 @@ function ProofTab() {
       <p>{proof.success ? 'The outside view beat a constant base rate while work was still open.'
         : 'While work was still open, the outside view did not reliably beat a constant base rate. Status and time left are not enough on their own, so Odds also asks the team and reads local throughput.'}</p>
       <div className="table-scroll"><table><caption className="sr">Time-averaged Brier score by forecaster</caption>
-        <thead><tr><th>Forecaster</th><th>While open</th><th>Whole life</th></tr></thead>
+        <thead><tr><th scope="col">Forecaster</th><th scope="col">While open</th><th scope="col">Whole life</th></tr></thead>
         <tbody>{rows.map(([label, key]) => <tr key={key}><td><strong>{label}</strong></td><td>{test.primary.brier[key].toFixed(3)}</td><td>{test.wholeLife.brier[key].toFixed(3)}</td></tr>)}</tbody></table></div>
       <dl className="definition-list">
         <div><dt>Primary: outside view minus base rate, while open</dt><dd>{signed(test.primary.versusBaseRate.difference)} (95% CI {interval(test.primary.versusBaseRate)})</dd></div>
@@ -143,7 +143,7 @@ function OptIn({ host, data, saved }: { host: Host; data: CalibrationView; saved
     <button className="button">Save preference</button>{message && <p role="status">{message}</p>}</form>;
 }
 function Scores({ rows }: { rows: Track[] }) {
-  return <div className="table-scroll"><table><caption className="sr">Forecast scores</caption><thead><tr><th>Forecaster</th><th>Resolved</th><th>Brier score</th><th>Log loss</th></tr></thead>
+  return <div className="table-scroll"><table><caption className="sr">Forecast scores</caption><thead><tr><th scope="col">Forecaster</th><th scope="col">Resolved</th><th scope="col">Brier score</th><th scope="col">Log loss</th></tr></thead>
     <tbody>{rows.map((row, index) => <tr key={index}><td><strong>{row.label}</strong>{row.declaredBy && <span className="row-meta">{row.declaredBy === 'A Jira user' ? 'Declared by a Jira user' : row.declaredBy}</span>}</td>
       <td>{row.n}</td><td>{row.brier?.toFixed(3) ?? '—'}</td><td>{row.logLoss?.toFixed(3) ?? '—'}</td></tr>)}</tbody></table></div>;
 }
@@ -158,7 +158,7 @@ function Reliability({ bins }: { bins: ReturnType<typeof reliability> }) {
         y1={204 - bin.interval[0] * 190} y2={204 - bin.interval[1] * 190} />}
         <circle className="last-point" cx={42 + bin.forecast! * 230} cy={204 - bin.observed! * 190} r={4} /></g>)}
     </svg>
-    <details><summary>View reliability data</summary><table><caption className="sr">Calibration bins</caption><thead><tr><th>Forecast</th><th>Observed</th><th>Count</th><th>95% interval</th></tr></thead>
+    <details><summary>View reliability data</summary><table><caption className="sr">Calibration bins</caption><thead><tr><th scope="col">Forecast</th><th scope="col">Observed</th><th scope="col">Count</th><th scope="col">95% interval</th></tr></thead>
       <tbody>{available.map(bin => <tr key={bin.lower}><td>{percent(bin.forecast)}</td><td>{percent(bin.observed)}</td><td>{bin.n}</td>
         <td>{bin.interval?.map(percent).join('–')}</td></tr>)}</tbody></table></details></section>;
 }

@@ -1,7 +1,7 @@
 import { strict as a } from 'node:assert';
 import { test } from 'node:test';
 import {
-  DAY, deadlineAt, resolveIssue, resolveIssueMakesVersion, resolveManual, resolveVersion, releaseAt, reduceLedger, publicView,
+  DAY, deadlineAt, deadlineDate, resolveIssue, resolveIssueMakesVersion, resolveManual, resolveVersion, releaseAt, reduceLedger, publicView,
   pool, PoolAccumulator, DEFAULT_PARAMETERS, clip, mix, calibrate, skillWeight, seededRandom, monteCarlo,
   evidenceWindow, groundDrivers, brier, logLoss, timeAverage, reliability, wilson, sustainedBelow, leadDays, honesty,
 } from '../src/index.ts';
@@ -20,6 +20,7 @@ test('pins calendar dates in the project zone through daylight saving and valida
   a.equal(new Date(deadlineAt('2026-03-08', 'America/New_York')).toISOString(), '2026-03-09T03:59:59.999Z');
   a.equal(new Date(deadlineAt('2026-11-01', 'America/New_York')).toISOString(), '2026-11-02T04:59:59.999Z');
   a.equal(new Date(deadlineAt('2026-06-30', 'Asia/Kolkata')).toISOString(), '2026-06-30T18:29:59.999Z');
+  for (const zone of ['America/New_York', 'Asia/Kolkata', 'Pacific/Kiritimati', 'UTC']) a.equal(deadlineDate(deadlineAt('2026-12-29', zone), zone), '2026-12-29');
   a.throws(() => deadlineAt('2026-02-30', 'UTC'));
   a.throws(() => deadlineAt('today', 'UTC'));
   a.throws(() => deadlineAt('2011-12-30', 'Pacific/Apia'));

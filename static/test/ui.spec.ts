@@ -63,6 +63,12 @@ for (const theme of ['light', 'dark']) {
     await capture(page, 'board', theme);
     await page.getByRole('textbox', { name: 'Find work' }).fill('wrong title');
     await expect(page.getByRole('heading', { name: 'No matching work' })).toBeVisible();
+    await page.goto('/?surface=board&state=resolved&theme=' + theme);
+    await expect(page.getByRole('heading', { name: 'No matching work' })).toBeVisible();
+    await page.getByRole('combobox', { name: 'Show' }).selectOption('Settled');
+    await expect(page.getByRole('columnheader', { name: 'Outcome' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'On time' })).toBeVisible();
+    await accessible(page);
     await page.goto('/?surface=context&theme=' + theme);
     await expect(page.getByText(/% on-time odds/)).toBeVisible();
     await accessible(page);

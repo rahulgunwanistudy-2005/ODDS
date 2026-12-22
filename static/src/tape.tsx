@@ -73,7 +73,7 @@ export function Tape({ question, points, drifts, resolution, cursor, full }: Tap
     </div>}
     {selected !== null && <Drivers drivers={visible[selected]?.drivers ?? []} />}
     {visible.length > 0 && <details className="tape-data"><summary>View tape data</summary><div className="table-scroll">
-      <table><caption className="sr">Historical forecasts</caption><thead><tr><th>Date</th><th>Pooled odds</th><th>Throughput</th><th>Context AI</th><th>Outside view</th><th>Team</th><th>Reference class</th></tr></thead>
+      <table><caption className="sr">Historical forecasts</caption><thead><tr><th scope="col">Date</th><th scope="col">Pooled odds</th><th scope="col">Throughput</th><th scope="col">Context AI</th><th scope="col">Outside view</th><th scope="col">Team</th><th scope="col">Reference class</th></tr></thead>
         <tbody>{visible.slice(-120).map((point, i) => <tr key={i}><td>{dates(point.at, question.timezone, true)}</td>
           <td>{percent(point.p)}</td><td>{percent(point.math)}</td><td>{percent(point.ai)}</td><td>{percent(point.outside)}</td><td>{percent(point.humans)}</td>
           <td>{point.reference ? describeOutside(point.reference.key) : '—'}</td></tr>)}</tbody></table>

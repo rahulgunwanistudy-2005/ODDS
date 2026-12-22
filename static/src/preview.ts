@@ -43,7 +43,7 @@ export async function ask(method: string, payload: Record<string, unknown>) {
   if (state === 'forbidden') throw new RequestError('Your account cannot view this Jira work.', 'forbidden');
   if (state === 'loading') await new Promise(resolve => setTimeout(resolve, 6500));
   if (method === 'issue') return state === 'empty' ? [] : [data()];
-  if (method === 'board') return { rows: state === 'empty' ? [] : [data()], honesty: { days: 14, mismatches: 6, share: 6 / 14 }, cursor: null };
+  if (method === 'board') return { rows: state === 'empty' ? [] : [data()], honesty: { days: 14, mismatches: 6, share: 6 / 14, threshold: 0.4 }, cursor: null };
   if (method === 'forecast') {
     events.push({ type: 'FORECAST', forecasterId: 'viewer', kind: 'human', at: Date.now(), seq: events.length + 1, p: Number(payload.p), reason: String(payload.reason ?? '') });
   }

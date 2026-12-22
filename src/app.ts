@@ -1,6 +1,7 @@
 import ResolverModule from '@forge/resolver';
 import { z } from 'zod';
-import { describeOutside } from '@odds/engine';
+import { deadlineDate, describeOutside } from '@odds/engine';
+import type { Question } from '@odds/engine';
 import { store } from './db/forge.ts';
 import { AppError, JiraError } from './errors.ts';
 import type { Result } from './contracts.ts';
@@ -77,12 +78,19 @@ export const handler = resolver.getDefinitions();
 
 type Action = { context?: { accountId?: string; extension?: { issue?: { key?: string } } } } & Record<string, unknown>;
 const run = <T>(event: Action, action: (session: Session) => Promise<T>) => result(() => action(service.userSession(event.context?.accountId)));
+/** Agents read these results as text, so instants become dates in the project's time zone. */
+const forAgent = (question: Question | null) => {
+  if (!question) return null;
+  const { pinnedDeadline, createdAt, ...rest } = question;
+  return { ...rest, opened: new Date(createdAt).toISOString(),
+    pinnedDate: question.kind === 'AGENT_COMMIT' ? new Date(pinnedDeadline).toISOString() : deadlineDate(pinnedDeadline, question.timezone) };
+};
 export const getOdds = (event: Action) => run(event, async session => {
   const data = z.object({ issueKey: service.subjectInput.optional(), versionId: z.string().regex(/^\d+$/).optional() }).parse(event);
   const key = data.issueKey ?? (data.versionId ? undefined : event.context?.extension?.issue?.key);
   if (key) {
     const views = await service.issueView(key, session);
-    return views.map(({ question, current, resolution, drifts, points }) => ({ question, current, resolution, dateDriftCount: drifts.length,
+    return views.map(({ question, current, resolution, drifts, points }) => ({ question: forAgent(question), current, resolution, dateDriftCount: drifts.length,
       drivers: points.flatMap(point => point.drivers).slice(-4) }));
   }
   if (!data.versionId) throw new AppError('invalid', 'Provide an issue key or version ID.');
@@ -90,7 +98,7 @@ export const getOdds = (event: Action) => run(event, async session => {
   const questions = (await store.list({ versionId: String(version.id), limit: 100 })).filter(q => q.kind === 'VERSION_BY_DATE');
   return Promise.all(questions.map(async q => {
     const { question, current, resolution, drifts } = await service.viewQuestion(q.id, session);
-    return { question, current, resolution, dateDriftCount: drifts.length };
+    return { question: forAgent(question), current, resolution, dateDriftCount: drifts.length };
   }));
 });
 export const listAtRisk = (event: Action) => run(event, async session => {
@@ -98,7 +106,8 @@ export const listAtRisk = (event: Action) => run(event, async session => {
     threshold: z.number().min(0).max(1).default(0.5) }).parse(event);
   const id = projectKey ? String((await session.jira.project(projectKey)).id) : undefined;
   const board = await service.board(session, id);
-  return board.rows.filter(row => row.current?.p != null && row.current.p < threshold);
+  return board.rows.filter(row => !row.resolution && row.current?.p != null && row.current.p < threshold)
+    .map(({ question, current, onTrack, reality }) => ({ question: forAgent(question), odds: current?.p, onTrack, realityCheck: Boolean(reality) }));
 });
 export const explainMove = (event: Action) => run(event, async session => {
   const { questionId, days } = z.object({ questionId: service.questionInput, days: z.number().min(1).max(365).default(14) }).parse(event);
@@ -107,10 +116,12 @@ export const explainMove = (event: Action) => run(event, async session => {
   const moves = view.points.flatMap((point, i) => {
     const prior = view.points[i - 1]?.p;
     return point.at >= since && point.p !== null && prior != null ? [{
-      at: point.at, change: point.p - prior, p: point.p, drivers: point.drivers, because: point.reference ? describeOutside(point.reference.key) : null,
+      at: new Date(point.at).toISOString(), change: point.p - prior, p: point.p, drivers: point.drivers, because: point.reference ? describeOutside(point.reference.key) : null,
     }] : [];
   }).sort((a,b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 5);
-  return { moves, drifts: view.drifts.filter(drift => drift.at >= since) };
+  return { moves, pinnedDate: forAgent(view.question)?.pinnedDate,
+    dateChanges: view.drifts.filter(drift => drift.at >= since).map(drift => ({ at: new Date(drift.at).toISOString(),
+      newDate: drift.deadline === null ? null : deadlineDate(drift.deadline, view.question?.timezone ?? 'UTC') })) };
 });
 export const submitForecast = (event: Action) => run(event, session => service.saveForecast(event, session));
 export const commitEta = (event: Action) => run(event, session => service.agentCommit(event, session));
