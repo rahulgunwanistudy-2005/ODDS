@@ -27,7 +27,7 @@ npm run coverage
 npm run dev
 ```
 
-Open [the local issue panel](http://127.0.0.1:5173/?surface=panel) or [Odds home](http://127.0.0.1:5173/?surface=home). The preview uses explicit browser-test fixtures. Vite excludes the fixture module from the Forge build. For installation and authorized Jira checks, see [the judge guide](docs/JUDGE_GUIDE.md).
+Open [the local issue panel](http://127.0.0.1:5187/?surface=panel) or [Odds home](http://127.0.0.1:5187/?surface=home). The preview uses explicit browser-test fixtures. Vite excludes the fixture module from the Forge build. For installation and authorized Jira checks, see [the judge guide](docs/JUDGE_GUIDE.md).
 
 ## One forecast engine
 

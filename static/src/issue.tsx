@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { DAY, describeOutside } from '@odds/engine';
 import type { Question } from '@odds/engine';
 import type { QuestionView } from '../../src/contracts.ts';
-import { ask, watch } from './client.ts';
+import { refreshIssue, ask, watch } from './client.ts';
 import type { Host } from './client.ts';
 import { dates, delta, Empty, kind, Lock, outcomes, percent, Pill, Problem, Skeleton, Spark, useLoad } from './ui.tsx';
 import { Drivers, Tape } from './tape.tsx';
@@ -49,6 +49,7 @@ export function Issue({ host }: { host: Host }) {
   const question = selected.question;
   const current = selected.current;
   const reference = selected.points.findLast(point => point.reference)?.reference;
+  const drifted = selected.drifts.at(-1)?.deadline;
   const week = selected.points.findLast(point => point.at <= (current?.at ?? Date.now()) - 7 * DAY)?.p;
   if (host.surface === 'context') return <div className="glance"><span className="brand-mark"><Spark /></span><div><strong>{percent(current?.p)} on-time odds</strong>
     <p>{selected.resolution ? outcomes[selected.resolution.outcome] : 'Pinned ' + dates(question.pinnedDeadline, question.timezone)}
@@ -60,6 +61,7 @@ export function Issue({ host }: { host: Host }) {
     <header className="issue-head"><div><p className="meta">{question.subject.key} <span>·</span> {kind[question.kind]}</p>
       <h1>{question.subject.title}</h1><p className="muted">Will this ship by {dates(question.pinnedDeadline, question.timezone)}?</p></div>
       <div className="issue-value"><span className="probability">{percent(current?.p)}</span><span>On-time odds</span></div></header>
+    {selected.reality && <Reality view={selected} question={question} host={host} refresh={reload} />}
     <div className="issue-grid"><Tape question={question} points={selected.points} drifts={selected.drifts} resolution={selected.resolution} />
       <aside className="forecast-rail">{selected.resolution || question.pinnedDeadline <= Date.now()
         ? <div><h2>{selected.resolution ? outcomes[selected.resolution.outcome] : 'Awaiting Jira outcome'}</h2><p className="muted">{selected.resolution?.evidence ?? 'The pinned deadline has passed. Odds will check Jira for the outcome.'}</p></div>
@@ -68,12 +70,12 @@ export function Issue({ host }: { host: Host }) {
           <div><dt>Throughput</dt><dd>{current?.math == null ? 'Unavailable' : percent(current.math)}</dd></div>
           <div><dt>Context AI</dt><dd>{current?.ai == null ? 'Unavailable' : percent(current.ai)}</dd></div>
           <div><dt>Outside view</dt><dd>{current?.outside == null ? 'Unavailable' : percent(current.outside)}</dd></div></dl>
-        {reference && <p className="muted detail">Outside view: {describeOutside(reference.key)}. Based on {reference.n.toLocaleString('en')} dated issues in public Jira history.</p>}
+        {reference && <p className="muted detail">Outside view: {describeOutside(reference.key)}. {reference.n > 0 ? 'Based on ' + reference.n.toLocaleString('en') + ' dated issues in public Jira history.'
+          : 'No public issue matches this exactly, so the odds use the broader group.'}</p>}
         {selected.unavailable.math && <p className="muted detail">{selected.unavailable.math}</p>}
         {selected.unavailable.ai && <p className="muted detail">{selected.unavailable.ai}</p>}
       </aside></div>
-    {selected.drifts.length > 0 && <div className="notice"><strong>Jira date changed</strong><p>Scoring still uses the pinned date, {dates(question.pinnedDeadline, question.timezone, true)}.</p></div>}
-    {selected.reality && <Reality view={selected} question={question} host={host} refresh={reload} />}
+    {selected.drifts.length > 0 && <div className="notice"><strong>Jira date changed</strong><p>{drifted == null ? 'Jira no longer has a date.' : 'Jira now says ' + dates(drifted, question.timezone, true) + '.'} Scoring still uses the pinned date, {dates(question.pinnedDeadline, question.timezone, true)}.</p></div>}
     {selected.points.some(point => point.drivers.length) && <section className="driver-section"><h2>Recent context</h2>
       <Drivers drivers={selected.points.flatMap(point => point.drivers).slice(-4)} /></section>}
   </div>;
@@ -115,11 +117,12 @@ function Reality({ view, question, host, refresh }: { view: QuestionView; questi
     try {
       await ask('reality', { questionId: question.id, action, note: values.get('note'), ...(action === 'date_moved' ? { date: values.get('date') } : {}) }, host.preview);
       setAction(undefined); refresh();
+      if (action !== 'held' && question.subject.type === 'issue') void refreshIssue(host.preview);
     } catch (error) { setMessage((error as Error).message); }
     finally { setBusy(false); }
   }
   return <section className="reality"><div className="reality-head"><h2>Reality check</h2><Pill tone="warn">Status mismatch</Pill></div>
-    <p>Jira shows On track. {view.reality?.holdHours ? 'Odds have stayed low for at least ' + view.reality.holdHours + ' hours.' : 'Odds are below the project threshold.'}</p>
+    <p>Jira counts this work as on track. {view.reality?.holdHours ? 'Odds have stayed low for at least ' + view.reality.holdHours + ' hours.' : 'Odds are below the project threshold.'}</p>
     {view.reality?.canAct && <div className="actions">{question.kind !== 'ISSUE_MAKES_VERSION' && <button className="button" onClick={() => setAction('date_moved')}>Move Jira date</button>}
       {question.subject.type === 'issue' && <button className="button" onClick={() => setAction('risk_flagged')}>Flag risk</button>}
       <button className="button quiet" onClick={() => setAction('held')}>Hold date</button></div>}

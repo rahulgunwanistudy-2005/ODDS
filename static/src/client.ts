@@ -42,6 +42,12 @@ export async function watch(id: string, preview: boolean, callback: () => void) 
   const { realtime } = await import('@forge/bridge');
   if (token) return realtime.subscribeGlobal(token.channel, (_, error) => { if (!error) callback(); }, { token: token.token });
 }
+/** Asks Jira to reread the open issue after Odds changes it. Jira keeps the change even where refresh is unsupported. */
+export async function refreshIssue(preview: boolean) {
+  if (import.meta.env.DEV && preview) return;
+  const { view } = await import('@forge/bridge');
+  await view.refresh().catch(() => undefined);
+}
 export function openIssue(key: string, preview: boolean) {
   if (import.meta.env.DEV && preview) { location.assign('?surface=panel'); return; }
   void import('@forge/bridge').then(({ router }) => router.navigate('/browse/' + encodeURIComponent(key)));

@@ -14,7 +14,10 @@ export function Tape({ question, points, drifts, resolution, cursor, full }: Tap
   const visible = points.filter(point => cursor === undefined || point.at <= cursor);
   const marks = visible.flatMap((point, i) => point.drivers.length && point.p !== null ? [{ point, i }] : []).slice(-8);
   const start = question.createdAt;
-  const end = Math.max(question.pinnedDeadline, resolution?.at ?? 0, visible.at(-1)?.at ?? 0, ...drifts.flatMap(drift => drift.deadline === null || (cursor !== undefined && drift.at > cursor) ? [] : [drift.deadline]));
+  const latest = Math.max(Date.now(), visible.at(-1)?.at ?? 0);
+  // A new question has too little history to read against its whole window, so the live chart shows the history alone.
+  const early = cursor === undefined && !resolution && visible.length > 0 && latest - start < (question.pinnedDeadline - start) * 0.12;
+  const end = early ? latest : Math.max(question.pinnedDeadline, resolution?.at ?? 0, visible.at(-1)?.at ?? 0, ...drifts.flatMap(drift => drift.deadline === null || (cursor !== undefined && drift.at > cursor) ? [] : [drift.deadline]));
   const height = full ? 290 : 180;
   const width = 770;
   const chartPadding = { left: 46, top: 18, right: 24, bottom: 27 };
@@ -44,24 +47,24 @@ export function Tape({ question, points, drifts, resolution, cursor, full }: Tap
       const cx = x(start + fraction * (end - start));
       return <line className="grid vertical" key={fraction} x1={cx} x2={cx} y1={y(0)} y2={y(1)} />;
     })}
-    <line className="deadline" x1={x(question.pinnedDeadline)} x2={x(question.pinnedDeadline)} y1={y(0)} y2={y(1)} />
-    {drifts.map(({at, deadline}, i) => deadline !== null && (cursor === undefined || at <= cursor) &&
-      <line key={i} className="drift" x1={x(deadline)} x2={x(deadline)} y1={y(0)} y2={y(1)} />)}
+    {!early && <line className="deadline" x1={x(question.pinnedDeadline)} x2={x(question.pinnedDeadline)} y1={y(0)} y2={y(1)} />}
+    {drifts.map(({at, deadline}, i) => (early || deadline !== null) && (cursor === undefined || at <= cursor) &&
+      <line key={i} className="drift" x1={x(early ? at : deadline!)} x2={x(early ? at : deadline!)} y1={y(0)} y2={y(1)} />)}
     {cursor !== undefined && <line className="playhead" x1={x(cursor)} x2={x(cursor)} y1={y(0)} y2={y(1)} />}
     <path className="trace math" d={line('math')} /><path className="trace ai" d={line('ai')} /><path className="trace outside" d={line('outside')} />
     <path className="trace pooled" d={line('p')} />
     {visible.at(-1) && chance !== null && <circle className="last-point" cx={x(visible.at(-1)!.at)} cy={y(chance)} r={4} />}
     {marks.map(({point, i}) => <circle key={i} className={'driver-point' + (selected === i ? ' selected' : '')}
       cx={x(point.at)} cy={y(point.p!)} r={5} />)}
-    <text x={x(start)} y={height - 6}>{dates(start, question.timezone)}</text>
-    <text x={x(question.pinnedDeadline)} y={height - 6} textAnchor={x(question.pinnedDeadline) > width - 86 ? 'end' : 'middle'}>{dates(question.pinnedDeadline, question.timezone)}</text>
+    <text x={x(start)} y={height - 6}>{early ? 'Opened' : dates(start, question.timezone)}</text>
+    {early ? <text x={x(end)} y={height - 6} textAnchor="end">Now</text> : <text x={x(question.pinnedDeadline)} y={height - 6} textAnchor={x(question.pinnedDeadline) > width - 86 ? 'end' : 'middle'}>{dates(question.pinnedDeadline, question.timezone)}</text>}
   </svg>;
   return <section className="tape" aria-label="Odds tape">
     <div className="tape-head"><div><h2>Odds tape</h2><span className="muted">Pinned {dates(question.pinnedDeadline, question.timezone, true)}</span></div>
       <div className="tape-tools">{resolution && <Pill tone={resolution.outcome === 'YES' ? 'success' : resolution.outcome === 'NO' ? 'danger' : 'neutral'}>{outcomes[resolution.outcome]}</Pill>}
         {visible.some(p => p.math !== null || p.ai !== null || p.outside !== null) && <button className="button quiet small" aria-pressed={showSources} onClick={() => setShowSources(!showSources)}>Sources</button>}</div></div>
     {plot}
-    <div className="legend"><span><i className="line pooled" />Pooled odds</span><span><i className="line deadline" />Pinned date</span>
+    <div className="legend"><span><i className="line pooled" />Pooled odds</span>{!early && <span><i className="line deadline" />Pinned date</span>}
       {showSources && <><span><i className="line math" />Throughput</span><span><i className="line ai" />Context AI</span><span><i className="line outside" />Outside view</span></>}
       {drifts.length > 0 && <span><i className="line drift" />Jira date change</span>}</div>
     {!visible.some(point => point.p !== null) && <p className="muted tape-empty">The tape fills in when a pooled forecast is available.</p>}
