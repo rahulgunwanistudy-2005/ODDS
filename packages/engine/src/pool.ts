@@ -6,12 +6,12 @@ export type Parameters = {
   extremity: number; priorStrength: number; kindWeights: Record<ForecasterKind, number>; aiCalibration: Calibration;
 };
 export const DEFAULT_PARAMETERS: Parameters = {
-  extremity: 1, priorStrength: 12, kindWeights: { human: 1, math: 1, ai: 0.65, agent: 0 },
+  extremity: 1, priorStrength: 12, kindWeights: { human: 1, math: 1, ai: 0.65, agent: 0, outside: 1 },
   aiCalibration: { method: 'identity' },
 };
 export type Performance = { n: number; brier: number };
 export type Vote = { forecasterId: string; kind: ForecasterKind; p: number; performance?: Performance };
-export type Pool = { p: number | null; humans: number | null; humanCount: number | null; math: number | null; ai: number | null };
+export type Pool = { p: number | null; humans: number | null; humanCount: number | null; math: number | null; ai: number | null; outside: number | null };
 
 export const clip = (p: number) => Math.min(0.99, Math.max(0.01, p));
 export const logit = (p: number) => Math.log(clip(p) / (1 - clip(p)));
@@ -44,7 +44,7 @@ export function mix(values: readonly { p: number; weight: number }[], extremity 
 }
 
 export function pool(votes: Iterable<Vote>, parameters = DEFAULT_PARAMETERS): Pool {
-  const groups: Record<ForecasterKind, Vote[]> = { human: [], math: [], ai: [], agent: [] };
+  const groups: Record<ForecasterKind, Vote[]> = { human: [], math: [], ai: [], agent: [], outside: [] };
   const latest = new Map<string, Vote>();
   for (const vote of votes) latest.set(vote.forecasterId, vote);
   for (const vote of latest.values()) groups[vote.kind].push(vote);
@@ -57,12 +57,13 @@ export function pool(votes: Iterable<Vote>, parameters = DEFAULT_PARAMETERS): Po
   const math = aggregate('math');
   const ai = aggregate('ai');
   const agent = aggregate('agent');
-  const channels = { human: humans, math, ai, agent };
+  const outside = aggregate('outside');
+  const channels = { human: humans, math, ai, agent, outside };
   const values = (Object.keys(channels) as ForecasterKind[]).flatMap(kind => {
     const p = channels[kind];
     return p === null ? [] : [{ p, weight: parameters.kindWeights[kind] * skillWeight(groups[kind].length === 1 && kind !== 'human' ? groups[kind][0].performance : undefined, parameters.priorStrength) }];
   });
-  return { p: mix(values, parameters.extremity), humans, humanCount: visible ? groups.human.length : null, math, ai };
+  return { p: mix(values, parameters.extremity), humans, humanCount: visible ? groups.human.length : null, math, ai, outside };
 }
 
 type Group = { n: number; weight: number; weightedLogit: number };
@@ -70,6 +71,7 @@ export class PoolAccumulator {
   private readonly groups: Record<ForecasterKind, Group> = {
     human: { n: 0, weight: 0, weightedLogit: 0 }, math: { n: 0, weight: 0, weightedLogit: 0 },
     ai: { n: 0, weight: 0, weightedLogit: 0 }, agent: { n: 0, weight: 0, weightedLogit: 0 },
+    outside: { n: 0, weight: 0, weightedLogit: 0 },
   };
   private readonly parameters: Parameters;
   constructor(parameters: Parameters) { this.parameters = parameters; }
@@ -91,12 +93,13 @@ export class PoolAccumulator {
     const humans = humanCount >= ANONYMITY_MINIMUM ? aggregate('human') : null;
     const math = aggregate('math');
     const ai = aggregate('ai');
-    const channels = { human: humans, math, ai, agent: aggregate('agent') };
+    const outside = aggregate('outside');
+    const channels = { human: humans, math, ai, agent: aggregate('agent'), outside };
     const values = (Object.keys(channels) as ForecasterKind[]).flatMap(kind => {
       const p = channels[kind];
       const group = this.groups[kind];
       return p === null ? [] : [{ p, weight: this.parameters.kindWeights[kind] * (group.n === 1 && kind !== 'human' ? group.weight : 1) }];
     });
-    return { p: mix(values, this.parameters.extremity), humans, humanCount: humans === null ? null : humanCount, math, ai };
+    return { p: mix(values, this.parameters.extremity), humans, humanCount: humans === null ? null : humanCount, math, ai, outside };
   }
 }

@@ -6,3 +6,4 @@ export * from './score.ts';
 export * from './honesty.ts';
 export * from './montecarlo.ts';
 export * from './evidence.ts';
+export * from './outside.ts';

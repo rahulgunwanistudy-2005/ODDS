@@ -1,7 +1,7 @@
 export const DAY = 86_400_000;
 export type QuestionKind = 'EPIC_BY_DATE' | 'VERSION_BY_DATE' | 'ISSUE_MAKES_VERSION' | 'AGENT_COMMIT' | 'MANUAL';
 export type Outcome = 'YES' | 'NO' | 'VOID';
-export type ForecasterKind = 'human' | 'math' | 'ai' | 'agent';
+export type ForecasterKind = 'human' | 'math' | 'ai' | 'agent' | 'outside';
 export type Driver = { type: 'blocker' | 'scope' | 'dependency' | 'staffing' | 'external' | 'other'; quote: string; direction: 'up' | 'down' };
 export type Question = {
   id: string;

@@ -5,7 +5,7 @@ import type { Episode } from './fit.ts';
 
 const mean = (values: number[]) => values.length ? values.reduce((a,b) => a + b, 0) / values.length : null;
 
-export function confidence(rows: { cluster: string; difference: number }[], draws = 2000): [number, number] | null {
+export function confidence(rows: { cluster: string; difference: number }[], draws = 2000, seed = 'odds-v1-ci'): [number, number] | null {
   const clusters = new Map<string, number[]>();
   for (const row of rows) {
     const group = clusters.get(row.cluster) ?? [];
@@ -14,7 +14,7 @@ export function confidence(rows: { cluster: string; difference: number }[], draw
   }
   const groups = [...clusters.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, values]) => values);
   if (groups.length < 20) return null;
-  const random = seededRandom('odds-v1-ci');
+  const random = seededRandom(seed);
   const estimates = Array.from({ length: draws }, () => {
     let total = 0, count = 0;
     for (let j = 0; j < groups.length; j++) {

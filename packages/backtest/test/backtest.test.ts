@@ -68,3 +68,29 @@ test('extraction pins the first observable date, excludes uncertain versions and
   a.ok('included' in release);
   a.equal(release.included.outcome, 'NO');
 });
+
+test('outside-view questions pin the first date, reopen correctly and ignore later facts', async () => {
+  const { evaluate, fitTable, toLedger, toQuestion } = await import('../src/outside.ts');
+  const categories = { '1': 'new', '3': 'indeterminate', '5': 'done' };
+  const created = Date.UTC(2020, 0, 1);
+  const row = { key: 'T-1', site: 'apache', project: 'T', created, status: '5', due: '2020-02-01', changes: [
+    { at: created + DAY, field: 'status' as const, from: '1', to: '5' },
+    { at: created + 3 * DAY, field: 'status' as const, from: '5', to: '3' },
+    { at: created + 4 * DAY, field: 'duedate' as const, from: '2020-01-11', to: '2020-02-01' },
+    { at: created + 20 * DAY, field: 'status' as const, from: '3', to: '5' },
+  ] };
+  const observed = created + 400 * DAY;
+  const q = toQuestion(row, categories, observed);
+  a.ok('y' in q);
+  a.equal(q.deadline, Date.UTC(2020, 0, 12) - 1);
+  a.equal(q.y, 0, 'done after the pinned date is a miss');
+  a.equal(q.closed, created + DAY);
+  a.equal(q.slip, created + 4 * DAY);
+  a.ok(q.changes.every(change => change.at < q.deadline));
+  a.ok('excluded' in toQuestion({ ...row, status: '9', changes: [] }, categories, observed));
+  a.ok('excluded' in toQuestion({ ...row, changes: [] }, categories, observed), 'already done when dated');
+  a.ok('excluded' in toQuestion(row, categories, created + 5 * DAY));
+  const table = fitTable([q, { ...q, key: 'T-2', y: 1 }]);
+  a.equal(publicView(toLedger(q, table)).resolution?.outcome, 'NO');
+  a.equal(evaluate([q], table).primary.versusBaseRate.ci, null);
+});

@@ -77,7 +77,7 @@ async function main() {
     return { id, label: 'Release ' + (index + 1) + ' · ' + episode.c.site, attribution: episode.c.attribution, parameters, events };
   }).filter(slice => Buffer.byteLength(JSON.stringify(slice)) <= 300_000);
   await mkdir(root + 'eval/results', { recursive: true });
-  await writeFile(root + 'eval/results/proof.json', JSON.stringify({
+  await writeFile(root + 'eval/results/pool.json', JSON.stringify({
     ...fingerprint, ...temporal, results, counts, parameters, training: training.length,
     data: { doi: '10.5281/zenodo.15719919', attribution: 'Montgomery, Lüders and Maalej. CC BY 4.0.' },
     context: { model: cache.model, requestCount: predictions.size, usage: cache.usage ?? null },

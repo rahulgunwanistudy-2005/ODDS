@@ -17,6 +17,8 @@
     "coverage": "node --experimental-test-coverage --test-coverage-lines=95 --test-coverage-include='packages/engine/src/*.ts' --test packages/engine/test/*.test.ts",
     "check": "npm run typecheck && npm test && npm run build && npm run check:manifest",
     "evaluate": "node packages/backtest/src/run.ts",
+    "evaluate:outside": "node packages/backtest/src/outside.ts",
+    "collect": "node packages/backtest/src/collect.ts",
     "bench": "node scripts/bench.ts",
     "test:sql": "node --test src/db/repository.test.ts",
     "test:ui": "playwright test",

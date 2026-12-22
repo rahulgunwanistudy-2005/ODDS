@@ -153,3 +153,17 @@ test('evidence is canonical, masks identifiers, rejects the future and grounds d
   a.deepEqual(groundDrivers([valid, { ...valid, quote: 'made up' }, { ...valid, quote: '' }, { ...valid, quote: 'x'.repeat(141) }], evidence), [valid]);
   a.equal(JSON.parse(evidenceWindow({ ...input, math: null })).math, null);
 });
+test('the outside view shrinks sparse cells, reacts to stage, date moves and calendar cuts', async () => {
+  const { hasMoved, outsideKeys, outsideReference, outsideTimeline, stageOf } = await import('../src/index.ts');
+  a.deepEqual(['new', 'indeterminate', 'done', 'undefined'].map(stageOf), ['todo', 'active', 'done', null]);
+  a.ok(hasMoved(null, 5)); a.ok(hasMoved(6, 5)); a.ok(!hasMoved(5, 5)); a.ok(!hasMoved(4, 5));
+  const state = { stage: 'todo' as const, moved: false, daysLeft: 200 };
+  a.deepEqual(outsideKeys(state), ['todo/7/held', 'todo/7', 'todo']);
+  a.equal(outsideReference({ overall: { n: 0, yes: 0 }, cells: {} }, state).p, 0.5);
+  const table = { overall: { n: 100, yes: 50 }, cells: { todo: { n: 20, yes: 0 }, 'todo/7/held': { n: 20, yes: 20 } } };
+  near(outsideReference(table, state).p, (20 + 20 * .25) / 40);
+  a.equal(outsideReference(table, state).n, 20);
+  const line = outsideTimeline(0, 10 * DAY, 10 * DAY, 'todo', [{ at: 2 * DAY, stage: 'active' }, { at: 4 * DAY, moved: true }]);
+  a.deepEqual(line.map(point => point.at / DAY), [0, 2, 3, 4, 7, 9]);
+  a.equal(line[1].state.stage, 'active'); a.ok(!line[2].state.moved); a.ok(line[3].state.moved);
+});
