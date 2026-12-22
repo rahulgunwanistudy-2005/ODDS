@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { Driver, Point, Question, Resolution } from '@odds/engine';
+import { describeOutside } from '@odds/engine';
 import { dates, outcomes, percent, Pill } from './ui.tsx';
 
 type TapeProps = {
@@ -19,7 +20,7 @@ export function Tape({ question, points, drifts, resolution, cursor, full }: Tap
   const chartPadding = { left: 46, top: 18, right: 24, bottom: 27 };
   const x = (at: number) => chartPadding.left + (width - chartPadding.left - chartPadding.right) * (at - start) / Math.max(1, end - start);
   const y = (p: number) => chartPadding.top + (height - chartPadding.top - chartPadding.bottom) * (1 - p);
-  const line = (field: 'p' | 'math' | 'ai') => {
+  const line = (field: 'p' | 'math' | 'ai' | 'outside') => {
     let path = '';
     let prior: number | null = null;
     for (const point of visible) {
@@ -47,7 +48,7 @@ export function Tape({ question, points, drifts, resolution, cursor, full }: Tap
     {drifts.map(({at, deadline}, i) => deadline !== null && (cursor === undefined || at <= cursor) &&
       <line key={i} className="drift" x1={x(deadline)} x2={x(deadline)} y1={y(0)} y2={y(1)} />)}
     {cursor !== undefined && <line className="playhead" x1={x(cursor)} x2={x(cursor)} y1={y(0)} y2={y(1)} />}
-    <path className="trace math" d={line('math')} /><path className="trace ai" d={line('ai')} />
+    <path className="trace math" d={line('math')} /><path className="trace ai" d={line('ai')} /><path className="trace outside" d={line('outside')} />
     <path className="trace pooled" d={line('p')} />
     {visible.at(-1) && chance !== null && <circle className="last-point" cx={x(visible.at(-1)!.at)} cy={y(chance)} r={4} />}
     {marks.map(({point, i}) => <circle key={i} className={'driver-point' + (selected === i ? ' selected' : '')}
@@ -58,10 +59,10 @@ export function Tape({ question, points, drifts, resolution, cursor, full }: Tap
   return <section className="tape" aria-label="Odds tape">
     <div className="tape-head"><div><h2>Odds tape</h2><span className="muted">Pinned {dates(question.pinnedDeadline, question.timezone, true)}</span></div>
       <div className="tape-tools">{resolution && <Pill tone={resolution.outcome === 'YES' ? 'success' : resolution.outcome === 'NO' ? 'danger' : 'neutral'}>{outcomes[resolution.outcome]}</Pill>}
-        {visible.some(p => p.math !== null || p.ai !== null) && <button className="button quiet small" aria-pressed={showSources} onClick={() => setShowSources(!showSources)}>Sources</button>}</div></div>
+        {visible.some(p => p.math !== null || p.ai !== null || p.outside !== null) && <button className="button quiet small" aria-pressed={showSources} onClick={() => setShowSources(!showSources)}>Sources</button>}</div></div>
     {plot}
     <div className="legend"><span><i className="line pooled" />Pooled odds</span><span><i className="line deadline" />Pinned date</span>
-      {showSources && <><span><i className="line math" />Throughput</span><span><i className="line ai" />Context AI</span></>}
+      {showSources && <><span><i className="line math" />Throughput</span><span><i className="line ai" />Context AI</span><span><i className="line outside" />Outside view</span></>}
       {drifts.length > 0 && <span><i className="line drift" />Jira date change</span>}</div>
     {!visible.some(point => point.p !== null) && <p className="muted tape-empty">The tape fills in when a pooled forecast is available.</p>}
     {marks.length > 0 && <div className="driver-nav" aria-label="Forecast changed on">
@@ -69,9 +70,10 @@ export function Tape({ question, points, drifts, resolution, cursor, full }: Tap
     </div>}
     {selected !== null && <Drivers drivers={visible[selected]?.drivers ?? []} />}
     {visible.length > 0 && <details className="tape-data"><summary>View tape data</summary><div className="table-scroll">
-      <table><caption className="sr">Historical forecasts</caption><thead><tr><th>Date</th><th>Pooled odds</th><th>Throughput</th><th>Context AI</th><th>Team</th></tr></thead>
+      <table><caption className="sr">Historical forecasts</caption><thead><tr><th>Date</th><th>Pooled odds</th><th>Throughput</th><th>Context AI</th><th>Outside view</th><th>Team</th><th>Reference class</th></tr></thead>
         <tbody>{visible.slice(-120).map((point, i) => <tr key={i}><td>{dates(point.at, question.timezone, true)}</td>
-          <td>{percent(point.p)}</td><td>{percent(point.math)}</td><td>{percent(point.ai)}</td><td>{percent(point.humans)}</td></tr>)}</tbody></table>
+          <td>{percent(point.p)}</td><td>{percent(point.math)}</td><td>{percent(point.ai)}</td><td>{percent(point.outside)}</td><td>{percent(point.humans)}</td>
+          <td>{point.reference ? describeOutside(point.reference.key) : '—'}</td></tr>)}</tbody></table>
     </div></details>}
   </section>;
 }

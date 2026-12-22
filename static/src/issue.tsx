@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { DAY } from '@odds/engine';
+import { DAY, describeOutside } from '@odds/engine';
 import type { Question } from '@odds/engine';
 import type { QuestionView } from '../../src/contracts.ts';
 import { ask, watch } from './client.ts';
@@ -48,6 +48,7 @@ export function Issue({ host }: { host: Host }) {
     action={<><button className="button" onClick={discover}>Check Jira again</button>{discovery && <p role="status">{discovery}</p>}</>}>Add a due date to an epic in an Odds-enabled project. Odds also tracks key issues assigned to a dated release.</Empty>;
   const question = selected.question;
   const current = selected.current;
+  const reference = selected.points.findLast(point => point.reference)?.reference;
   const week = selected.points.findLast(point => point.at <= (current?.at ?? Date.now()) - 7 * DAY)?.p;
   if (host.surface === 'context') return <div className="glance"><span className="brand-mark"><Spark /></span><div><strong>{percent(current?.p)} on-time odds</strong>
     <p>{selected.resolution ? outcomes[selected.resolution.outcome] : 'Pinned ' + dates(question.pinnedDeadline, question.timezone)}
@@ -65,7 +66,9 @@ export function Issue({ host }: { host: Host }) {
         : <Forecast key={question.id} view={selected} question={question} host={host} onSaved={reload} />}
         <dl className="sources-list"><div><dt>Team</dt><dd>{current?.humans == null ? 'Needs 3 people' : percent(current.humans)}</dd></div>
           <div><dt>Throughput</dt><dd>{current?.math == null ? 'Unavailable' : percent(current.math)}</dd></div>
-          <div><dt>Context AI</dt><dd>{current?.ai == null ? 'Unavailable' : percent(current.ai)}</dd></div></dl>
+          <div><dt>Context AI</dt><dd>{current?.ai == null ? 'Unavailable' : percent(current.ai)}</dd></div>
+          <div><dt>Outside view</dt><dd>{current?.outside == null ? 'Unavailable' : percent(current.outside)}</dd></div></dl>
+        {reference && <p className="muted detail">Outside view: {describeOutside(reference.key)}. Based on {reference.n.toLocaleString('en')} dated issues in public Jira history.</p>}
         {selected.unavailable.math && <p className="muted detail">{selected.unavailable.math}</p>}
         {selected.unavailable.ai && <p className="muted detail">{selected.unavailable.ai}</p>}
       </aside></div>
@@ -116,7 +119,7 @@ function Reality({ view, question, host, refresh }: { view: QuestionView; questi
     finally { setBusy(false); }
   }
   return <section className="reality"><div className="reality-head"><h2>Reality check</h2><Pill tone="warn">Status mismatch</Pill></div>
-    <p>Jira shows On track. Odds have stayed low for at least 48 hours.</p>
+    <p>Jira shows On track. {view.reality?.holdHours ? 'Odds have stayed low for at least ' + view.reality.holdHours + ' hours.' : 'Odds are below the project threshold.'}</p>
     {view.reality?.canAct && <div className="actions">{question.kind !== 'ISSUE_MAKES_VERSION' && <button className="button" onClick={() => setAction('date_moved')}>Move Jira date</button>}
       {question.subject.type === 'issue' && <button className="button" onClick={() => setAction('risk_flagged')}>Flag risk</button>}
       <button className="button quiet" onClick={() => setAction('held')}>Hold date</button></div>}

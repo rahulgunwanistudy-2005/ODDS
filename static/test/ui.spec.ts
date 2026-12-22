@@ -28,7 +28,10 @@ for (const theme of ['light', 'dark']) {
     const proof = page.getByRole('tab', { name: 'Proof' });
     await proof.focus();
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('heading', { name: 'No public replays available' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Replay a real deadline' })).toBeVisible();
+    await page.getByRole('slider', { name: /Replay date/ }).press('End');
+    await expect(page.getByText('Missed', { exact: true }).first()).toBeVisible();
+    await accessible(page);
     await capture(page, 'replay', theme);
     await page.getByRole('tab', { name: 'Calibration' }).click();
     await expect(page.getByRole('heading', { name: 'Your calibration' })).toBeVisible();

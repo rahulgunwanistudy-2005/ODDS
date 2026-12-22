@@ -17,6 +17,7 @@ const q: Question = {
 };
 const events: LedgerEvent[] = [{ type: 'QUESTION_OPENED', question: q, at: q.createdAt, seq: 1 },
   { type: 'ON_TRACK', value: true, at: q.createdAt + DAY, seq: 2 }];
+events.push({ type: 'FORECAST', forecasterId: 'outside', kind: 'outside', at: q.createdAt, p: .41, seq: events.length + 1, reference: { key: 'active/4/held', n: 169 } });
 for (const [i, p] of [.76, .69, .62, .57, .42, .38, .32, .30].entries()) {
   const at = q.createdAt + (i * 2 + 1) * DAY;
   events.push({ type: 'FORECAST', forecasterId: 'math', kind: 'math', at, p, seq: events.length + 1 });
@@ -29,7 +30,7 @@ if (state === 'resolved') events.push({
 let reality = true;
 let seedProgress = 0;
 const preferences = defaults(project.id);
-const data = () => ({ ...publicView(events, 'viewer'), reality: reality && state !== 'resolved' ? { since: now - 4 * DAY, canAct: true } : null }) satisfies QuestionView;
+const data = () => ({ ...publicView(events, 'viewer'), reality: reality && state !== 'resolved' ? { since: now - 4 * DAY, canAct: true, holdHours: 48 } : null }) satisfies QuestionView;
 
 export function host(): Host {
   const theme = query.get('theme') === 'dark' ? 'dark' : 'light';

@@ -69,6 +69,9 @@ function ProjectSettings({ initial, host }: { initial: Settings; host: Host }) {
     <p className="muted detail">Use <code>status</code> for the Jira status category key or enter a select field ID such as <code>customfield_10050</code>.</p>
     <label className="field">Reality check threshold (%)<input type="number" min="10" max="90" required value={Math.round(form.threshold * 100)}
       onChange={event => change('threshold', Number(event.currentTarget.value) / 100)} /></label>
+    <label className="field">Raise a Reality check after (hours)<input type="number" min="0" max="168" required value={form.holdHours ?? 48}
+      onChange={event => change('holdHours', Number(event.currentTarget.value))} /></label>
+    <p className="muted detail">Use 0 to raise it as soon as the odds and the status disagree. The demo project uses 0.</p>
     <label className="check"><input type="checkbox" checked={form.ai} onChange={event => change('ai', event.currentTarget.checked)} />Enable context forecasting</label>
     <label className="check"><input type="checkbox" checked={form.nudge} onChange={event => change('nudge', event.currentTarget.checked)} />Email an assignee when team forecasts are stale</label>
     <p className="muted detail">At most one reminder per project every seven days.</p>

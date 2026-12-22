@@ -1,21 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
-import { publicView, reliability } from '@odds/engine';
-import type { LedgerEvent, Observation, Parameters } from '@odds/engine';
+import { describeOutside, publicView, reliability } from '@odds/engine';
+import type { LedgerEvent, Observation, Stage } from '@odds/engine';
 import type { CalibrationView, Track } from '../../src/contracts.ts';
 import { ask } from './client.ts';
 import type { Host } from './client.ts';
-import { dates, Empty, Heading, percent, Pill, Problem, Skeleton, useLoad } from './ui.tsx';
-import { Drivers, Tape } from './tape.tsx';
+import { dates, Empty, Heading, outcomes, percent, Pill, Problem, Skeleton, useLoad } from './ui.tsx';
+import { Tape } from './tape.tsx';
 
-type Proof = {
-  preregistration: string; primary: { n: number; mathBrier: number | null; poolBrier: number | null; difference: number | null; ci: [number, number] | null };
-  parameters: Parameters; reliability: ReturnType<typeof reliability>; warning: { days: number[]; missed: number };
-};
-type Slice = { id: string; label: string; attribution: string; events: LedgerEvent[]; parameters?: Parameters };
-const proofFiles = import.meta.glob('../../eval/results/proof.json', { eager: true, import: 'default' });
-const proof = Object.values(proofFiles)[0] as Proof | undefined;
-const slices = Object.values(import.meta.glob('../../eval/replay-slices/*.json', { eager: true, import: 'default' })) as Slice[];
+type Interval = { difference: number; ci: [number, number] | null };
+type Comparison = { n: number; projects: number; brier: Record<'outside' | 'baseRate' | 'plan', number>; versusBaseRate: Interval; versusPlan: Interval };
+type Evaluation = { onTime: { n: number; yes: number; share: number }; primary: Comparison; wholeLife: Comparison;
+  reliability: ReturnType<typeof reliability>; neverMoved: { n: number; share: number } };
+type Proof = { success: boolean; protocol: string; preregistration: string; training: { n: number; onTime: number }; test: Evaluation; unseenSite: Evaluation };
+type Slice = { id: string; order: number; label: string; attribution: string; warningDays: number | null; stages: { at: number; stage: Stage }[]; events: LedgerEvent[] };
+const proof = Object.values(import.meta.glob('../../eval/results/proof.json', { eager: true, import: 'default' }))[0] as Proof | undefined;
+const slices = (Object.values(import.meta.glob('../../eval/replay-slices/*.json', { eager: true, import: 'default' })) as Slice[]).sort((a, b) => a.order - b.order);
+const signed = (value: number) => (value > 0 ? '+' : value < 0 ? '−' : '') + Math.abs(value).toFixed(4);
+const interval = (value: Interval) => value.ci ? signed(value.ci[0]) + ' to ' + signed(value.ci[1]) : 'Too few projects';
+const stageNames: Record<Stage, string> = { todo: 'To do', active: 'In progress', done: 'Done' };
 const tabs = ['Proof', 'Replay', 'Calibration', 'Agents'] as const;
 type Tab = typeof tabs[number];
 
@@ -38,61 +41,79 @@ export function Home({ host }: { host: Host }) {
     </div></>;
 }
 function ProofTab() {
+  if (!proof) return <Empty title="No published result">Run the pre-registered evaluation to fill this page.</Empty>;
+  const { test, unseenSite } = proof;
+  const rows: [string, 'plan' | 'baseRate' | 'outside'][] = [['Plan at face value', 'plan'], ['Constant base rate', 'baseRate'], ['Outside view', 'outside']];
   return <>
     <section className="proof-hero"><div className="proof-content">
-      <Pill tone={proof ? 'success' : 'accent'}>{proof ? 'Published result' : 'Protocol drafted'}</Pill>
-      <h2>Do pooled odds improve<br className="desktop-only" /> on throughput alone?</h2>
-      <p>Odds measures each forecast against the Jira outcome. The primary backtest compares how close the pool and the throughput model were across a question’s lifetime.</p>
-      {proof ? <div className="proof-result"><strong>{proof.primary.difference?.toFixed(4) ?? '—'}</strong><span>Pool minus throughput Brier score · {proof.primary.n.toLocaleString()} paired questions</span>
-        {proof.primary.ci && <span>95% CI {proof.primary.ci.map(value => value.toFixed(4)).join(' to ')}</span>}</div>
-        : <p className="proof-status">A result will appear after the protocol is committed and the evaluation is run.</p>}
+      <Pill tone="accent">Real public Jira history</Pill>
+      <h2>{percent(test.onTime.share)} of dated work was done by its first due date.</h2>
+      <p>We followed {test.onTime.n.toLocaleString('en')} Apache Jira issues across {test.primary.projects} projects, from the day each got a due date in 2019 or later.</p>
+      <p className="proof-status">In <strong>{percent(test.neverMoved.share)}</strong> of the misses, the Jira date had not moved before it passed. The date itself gave no warning.</p>
     </div><div className="proof-method">
       <h3>How a question is scored</h3>
-      <ol><li><span>1</span><div><strong>Pin the original date</strong><p>Later Jira date changes are recorded on the tape.</p></div></li>
-        <li><span>2</span><div><strong>Record forecasts over time</strong><p>Each forecast contributes for as long as it stands.</p></div></li>
-        <li><span>3</span><div><strong>Read the outcome from Jira</strong><p>Lower Brier scores indicate smaller prediction errors.</p></div></li></ol>
+      <ol><li><span>1</span><div><strong>Pin the first date</strong><p>Later Jira date changes are recorded and never reset the question.</p></div></li>
+        <li><span>2</span><div><strong>Record forecasts over time</strong><p>Each forecast counts for as long as it stands.</p></div></li>
+        <li><span>3</span><div><strong>Read the outcome from Jira</strong><p>A lower Brier score means smaller errors. Zero is perfect.</p></div></li></ol>
     </div></section>
-    <div className="proof-notes"><section className="sheet"><h2>Evaluation design</h2><dl className="definition-list">
-      <div><dt>Primary metric</dt><dd>Time-averaged Brier score</dd></div>
-      <div><dt>Comparison</dt><dd>Odds pool and throughput alone</dd></div>
-      <div><dt>Test cohorts</dt><dd>Later work, unseen Jira sites and 2026 Apache history</dd></div>
-      <div><dt>Pre-registration commit</dt><dd>{proof ? <code>{proof.preregistration}</code> : 'Pending'}</dd></div></dl></section>
-      <section className="sheet"><h2>Data attribution</h2><p>The Public Jira Dataset v7, Montgomery, Lüders and Maalej. CC BY 4.0.</p>
-        <a href="https://doi.org/10.5281/zenodo.15719919" target="_blank" rel="noreferrer">Public Jira Dataset on Zenodo</a></section></div>
-    {proof && <div className="proof-notes"><section className="sheet"><h2>Holdout calibration</h2><Reliability bins={proof.reliability} /></section>
-      <section className="sheet"><h2>Warning lead time</h2><p>{proof.warning.missed} missed warnings.</p>
-        <Histogram days={proof.warning.days} /><h3>Fitted parameters</h3><pre>{JSON.stringify(proof.parameters, null, 2)}</pre></section></div>}
+    <section className="sheet proof-finding"><div className="section-head"><h2>What the pre-registered test found</h2>
+      <Pill tone={proof.success ? 'success' : 'warn'}>{proof.success ? 'Supported' : 'Not supported'}</Pill></div>
+      <p>{proof.success ? 'The outside view beat a constant base rate while work was still open.'
+        : 'While work was still open, the outside view did not reliably beat a constant base rate. Status and time left are not enough on their own, so Odds also asks the team and reads local throughput.'}</p>
+      <div className="table-scroll"><table><caption className="sr">Time-averaged Brier score by forecaster</caption>
+        <thead><tr><th>Forecaster</th><th>While open</th><th>Whole life</th></tr></thead>
+        <tbody>{rows.map(([label, key]) => <tr key={key}><td><strong>{label}</strong></td><td>{test.primary.brier[key].toFixed(3)}</td><td>{test.wholeLife.brier[key].toFixed(3)}</td></tr>)}</tbody></table></div>
+      <dl className="definition-list">
+        <div><dt>Primary: outside view minus base rate, while open</dt><dd>{signed(test.primary.versusBaseRate.difference)} (95% CI {interval(test.primary.versusBaseRate)})</dd></div>
+        <div><dt>Whole life, including after work is marked Done</dt><dd>{signed(test.wholeLife.versusBaseRate.difference)} (95% CI {interval(test.wholeLife.versusBaseRate)})</dd></div>
+        <div><dt>Against the plan at face value, while open</dt><dd>{signed(test.primary.versusPlan.difference)} (95% CI {interval(test.primary.versusPlan)})</dd></div>
+        <div><dt>Unseen site, MongoDB, while open</dt><dd>{signed(unseenSite.primary.versusBaseRate.difference)} on {unseenSite.primary.n} issues, too few projects for an interval</dd></div>
+        <div><dt>Pre-registration commit</dt><dd><code>{proof.preregistration}</code></dd></div></dl></section>
+    <div className="proof-notes"><section className="sheet"><h2>Holdout calibration</h2><p>Forecast at the midpoint of the open window.</p><Reliability bins={test.reliability} /></section>
+      <section className="sheet"><h2>Limits</h2><ul className="plain-list">
+        <li>Apache projects are open source. Company teams may hit their dates more or less often.</li>
+        <li>Issues whose due date was later removed are missing from the data, so the share of unmoved dates may be overstated.</li>
+        <li>This test covers the outside view only. Team, throughput and context forecasts are scored live in your Jira.</li>
+        <li>Trained on {proof.training.n.toLocaleString('en')} issues due before 2019. {percent(proof.training.onTime)} of those were on time.</li></ul>
+        <p>Source: public Apache and MongoDB Jira APIs. Names, comments and issue text were not collected.</p></section></div>
   </>;
-}
-function Histogram({ days }: { days: number[] }) {
-  const groups = [[0, 3], [3, 7], [7, 14], [14, 30], [30, Infinity]];
-  return <div className="histogram">{groups.map(([first, last]) => {
-    const count = days.filter(day => day >= first && day < last).length;
-    return <div key={first}><span>{last === Infinity ? '30+ days' : first + '–' + last + ' days'}</span><meter min="0" max={Math.max(1, days.length)} value={count} aria-label={count + ' warnings'} /><span>{count}</span></div>;
-  })}</div>;
 }
 function Replay() {
   const [selected, setSelected] = useState(0);
   const [step, setStep] = useState(0);
+  const [playing, setPlaying] = useState(false);
   const slice = slices[selected];
-  if (!slice) return <Empty title="No public replays available">Anonymized episodes from public Jira history will appear after the pre-registered evaluation.</Empty>;
-  const finished = publicView(slice.events, undefined, Infinity, slice.parameters);
-  const question = finished.question;
-  if (!question) return <Empty title="Replay unavailable">Select a different release to open its forecast history.</Empty>;
-  const duration = Math.max(1, finished.resolution?.at ?? question.pinnedDeadline);
-  const points = [...new Set([...slice.events.map(event => event.at), question.createdAt, duration])].sort((a, b) => a - b);
-  const date = points[Math.min(step, points.length - 1)];
-  const episode = publicView(slice.events, undefined, date, slice.parameters);
-  return <section className="replay"><div className="section-head"><div><h2>Replay a release</h2><p>Anonymized public Jira history</p></div>
-    <label className="field">Release<select value={selected} onChange={event => { setSelected(Number(event.currentTarget.value)); setStep(0); }}>
+  const opened = slice?.events.find(event => event.type === 'QUESTION_OPENED');
+  const question = opened?.type === 'QUESTION_OPENED' ? opened.question : null;
+  const points = slice ? [...new Set(slice.events.map(event => event.at))].sort((a, b) => a - b) : [];
+  const last = points.length - 1;
+  useEffect(() => {
+    if (!playing) return;
+    if (step >= last) { setPlaying(false); return; }
+    const timer = setTimeout(() => setStep(step + 1), 900);
+    return () => clearTimeout(timer);
+  }, [playing, step, last]);
+  if (!slice || !question) return <Empty title="No public replays available">Anonymized episodes appear after the pre-registered evaluation.</Empty>;
+  const date = points[Math.min(step, last)];
+  const episode = publicView(slice.events, undefined, date);
+  const stage = slice.stages.findLast(item => item.at <= date)?.stage ?? 'todo';
+  const reference = episode.current?.reference;
+  const go = (next: number) => { setPlaying(false); setStep(next); };
+  return <section className="replay"><div className="section-head"><div><h2>Replay a real deadline</h2><p>Public Apache Jira history, project and issue masked</p></div>
+    <label className="field">Episode<select value={selected} onChange={event => { setSelected(Number(event.currentTarget.value)); go(0); }}>
       {slices.map((item, index) => <option key={item.id} value={index}>{item.label}</option>)}</select></label></div>
-    <div className="playback"><button className="button" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</button>
+    <div className="replay-facts"><div><span>Jira status</span><strong>{stageNames[stage]}</strong></div>
+      <div><span>On-time odds</span><strong>{percent(episode.current?.p)}</strong></div>
+      <div><span>Outcome</span><strong>{episode.resolution ? outcomes[episode.resolution.outcome] : 'Not yet known'}</strong></div></div>
+    <div className="playback"><button className="button" onClick={() => { if (!playing && step >= last) setStep(0); setPlaying(!playing); }}>{playing ? 'Pause' : 'Play'}</button>
+      <button className="button" disabled={step === 0} onClick={() => go(step - 1)}>Back</button>
       <label className="field">Replay date <strong>{dates(date, question.timezone, true)}</strong>
-        <input type="range" min="0" max={points.length - 1} value={step} aria-valuetext={dates(date, question.timezone, true)}
-          onChange={event => setStep(Number(event.currentTarget.value))} /></label>
-      <button className="button" disabled={step === points.length - 1} onClick={() => setStep(step + 1)}>Next</button></div>
+        <input type="range" min="0" max={last} value={step} aria-valuetext={dates(date, question.timezone, true)}
+          onChange={event => go(Number(event.currentTarget.value))} /></label>
+      <button className="button" disabled={step >= last} onClick={() => go(step + 1)}>Next</button></div>
+    {reference && <p className="muted">{describeOutside(reference.key)}. Reference class: {reference.n.toLocaleString('en')} earlier issues.</p>}
     <Tape question={question} points={episode.points} drifts={episode.drifts} resolution={episode.resolution} cursor={date} full />
-    <Drivers drivers={episode.points.flatMap(point => point.drivers).slice(-4)} /><p className="muted">{slice.attribution}</p></section>;
+    <p className="muted">{slice.attribution} Forecast by the outside view, using only what Jira showed on each date. Episodes are illustrative.</p></section>;
 }
 function Calibration({ host, agents }: { host: Host; agents: boolean }) {
   const state = useLoad(() => ask<CalibrationView>('calibration', {}, host.preview), 'calibration');
