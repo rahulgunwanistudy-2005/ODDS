@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { DAY, deadlineAt, hasMoved, leadDays, outsideKeys, outsideReference, outsideTimeline, publicView, reliability, resolveIssue, stageOf, timeAverage } from '@odds/engine';
+import { DAY, hasMoved, leadDays, outsideKeys, outsideReference, outsideTimeline, publicView, reliability, resolveIssue, stageOf, timeAverage } from '@odds/engine';
 import type { LedgerEvent, Observation, OutsideChange, OutsideTable, Question, Stage } from '@odds/engine';
 import { fitPlatt } from './fit.ts';
 import { confidence } from './metrics.ts';
@@ -10,6 +10,8 @@ import { hash, registration, root } from './registration.ts';
 
 const PROTOCOL = 'eval/PREREGISTRATION-OUTSIDE-VIEW.md';
 const CUTOFF = Date.UTC(2019, 0, 1);
+// The protocol fixes UTC. Parsing directly also tolerates mistyped years such as 0015, which the filters then exclude.
+const endOfDay = (date: string) => Date.parse(date + 'T23:59:59.999Z');
 export type Row = { key: string; site: string; project: string; created: number; status: string; due: string | null;
   changes: { at: number; field: 'status' | 'duedate'; from: string | null; to: string | null }[] };
 export type Dated = { key: string; site: string; project: string; open: number; deadline: number; y: 0 | 1; initial: Stage;
@@ -24,7 +26,7 @@ export function toQuestion(row: Row, categories: Record<string, string>, observe
   const set = initialDate ? { at: row.created, date: initialDate } : dates[0]?.to ? { at: dates[0].at, date: day(dates[0].to)! } : null;
   if (!set) return { excluded: 'No observable first due date' };
   const { at: open } = set;
-  const deadline = deadlineAt(set.date, 'UTC');
+  const deadline = endOfDay(set.date);
   const ahead = (deadline - open) / DAY;
   if (ahead < 1 || ahead > 365) return { excluded: 'First due date not 1 to 365 days ahead' };
   if (deadline >= observed) return { excluded: 'Deadline after collection' };
@@ -32,7 +34,7 @@ export function toQuestion(row: Row, categories: Record<string, string>, observe
   if (stages.some(value => value === null)) return { excluded: 'Status without a known category' };
   const at = (time: number) => stages[status.filter(c => c.at <= time).length]!;
   if (at(open) === 'done') return { excluded: 'Already done when dated' };
-  const drift = dates.filter(c => c.at > open && c.at < deadline).map(c => ({ at: c.at, deadline: c.to ? deadlineAt(day(c.to)!, 'UTC') : null }));
+  const drift = dates.filter(c => c.at > open && c.at < deadline).map(c => ({ at: c.at, deadline: c.to ? endOfDay(day(c.to)!) : null }));
   const moves = status.flatMap((c, i) => c.at > open && c.at < deadline ? [{ at: c.at, stage: stages[i + 1]! }] : []);
   return { key: row.key, site: row.site, project: row.project, open, deadline, y: at(deadline) === 'done' ? 1 : 0, initial: at(open),
     changes: [...moves, ...drift.map(d => ({ at: d.at, moved: hasMoved(d.deadline, deadline) }))].sort((a, b) => a.at - b.at),
