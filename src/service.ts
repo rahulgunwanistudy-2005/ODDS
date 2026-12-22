@@ -84,7 +84,9 @@ export async function issueView(key: string, session: UserSession) {
     try { await accessible(q, session); views.push(await makeView(q, session, issue, true)); }
     catch (error) { if (!(error instanceof AppError && error.kind === 'forbidden')) throw error; }
   }
-  return views;
+  // The panel opens on the first view: the work's own open question, then agent ETAs, then settled ones.
+  const rank = (view: QuestionView) => view.resolution ? 2 : view.question?.kind === 'AGENT_COMMIT' ? 1 : 0;
+  return views.sort((a, b) => rank(a) - rank(b));
 }
 
 export async function viewQuestion(id: string, session: UserSession, own = false) {
@@ -183,7 +185,9 @@ export async function realityAction(input: unknown, session: UserSession) {
 
 function toTrack(label: string, scores: Scored[], declaredBy?: string): Track {
   const n = scores.length;
-  return { label, calibration: reliability(scores.map(({ p, y }) => ({ p: Number(p), y: Number(y) === 1 ? 1 : 0 }))), declaredBy, n, brier: n ? scores.reduce((total, row) => total + Number(row.brier), 0) / n : null,
+  return { label, calibration: reliability(scores.map(({ p, y }) => ({ p: Number(p), y: Number(y) === 1 ? 1 : 0 }))), declaredBy, n,
+    confidence: n ? scores.reduce((total, row) => total + Number(row.p), 0) / n : null, kept: scores.filter(row => Number(row.y) === 1).length,
+    brier: n ? scores.reduce((total, row) => total + Number(row.brier), 0) / n : null,
     logLoss: n ? scores.reduce((total, row) => total + Number(row.log_loss), 0) / n : null };
 }
 

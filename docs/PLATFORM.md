@@ -4,7 +4,6 @@ Checked 22 December 2026.
 
 | Area | Verified contract and remaining hosted check |
 | --- | --- |
-| Codegeist | Apps for Software Teams and Best Agents match the rules. Verify the install link, public video and final submission on Devpost. Deadline on the rules page is December 22 at noon Pacific. [Rules](https://codegeist2026.devpost.com/rules) |
 | Dashboard | Use `dashboards:widget`. Its thumbnail, resolver and resource pass local manifest checks. Inspect rendering in a new Jira dashboard after install. [Widget manifest](https://developer.atlassian.com/platform/forge/manifest-reference/modules/dashboard-widget/) |
 | Other UI | Issue panel, issue context, project page, global page and admin page use their Jira Custom UI modules. Verify the host context and theme handoff on an installation. [Full-page modules](https://developer.atlassian.com/platform/forge/jira-full-page-modules/), [issue context](https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-issue-context/), [bridge view](https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/view/) |
 | Jira events | Issue create, update, delete and version lifecycle events are documented. Live event delivery and exact release timestamps require a development-site trace. Initial release observations are conservative if timing is unknown. [Jira events](https://developer.atlassian.com/platform/forge/events-reference/jira/) |

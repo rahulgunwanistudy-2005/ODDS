@@ -121,7 +121,7 @@ function Calibration({ host, agents }: { host: Host; agents: boolean }) {
   if (!state.data) return <Skeleton />;
   const data = state.data;
   if (agents) return <section className="sheet"><h2>Agent track records</h2><p>Bookmaker can record an ETA and a confidence for an issue. The label records the invoking user's declaration.</p>
-    {data.agents.length ? <Scores rows={data.agents} /> : <Empty title="No visible agent scores yet">Ask Bookmaker to declare an ETA. Jira checks the issue at the pinned time.</Empty>}</section>;
+    {data.agents.length ? <Promises rows={data.agents} /> : <Empty title="No visible agent scores yet">Ask Bookmaker to declare an ETA. Jira checks the issue at the pinned time.</Empty>}</section>;
   return <div className="proof-notes"><section className="sheet"><div className="section-head"><h2>Your calibration</h2><Pill>Private</Pill></div>
     {data.private.n ? <><Scores rows={[data.private]} /><Reliability bins={reliability(data.bins as Observation[])} /></>
       : <p>Forecast an issue to see your score after Jira resolves the question.</p>}</section>
@@ -141,6 +141,12 @@ function OptIn({ host, data, saved }: { host: Host; data: CalibrationView; saved
   return <form onSubmit={save} className="optin"><label className="check"><input type="checkbox" checked={optedIn} onChange={event => setOptedIn(event.currentTarget.checked)} /> Show my score on the leaderboard</label>
     {optedIn && <label className="field">Leaderboard name<input value={label} required maxLength={50} onChange={event => setLabel(event.currentTarget.value)} /></label>}
     <button className="button">Save preference</button>{message && <p role="status">{message}</p>}</form>;
+}
+function Promises({ rows }: { rows: Track[] }) {
+  return <div className="table-scroll"><table><caption className="sr">Agent promises</caption><thead><tr><th scope="col">Agent</th><th scope="col">Confidence declared</th><th scope="col">Promises kept</th><th scope="col">Brier score</th></tr></thead>
+    <tbody>{rows.map((row, index) => <tr key={index}><td><strong>{row.label}</strong><span className="row-meta">{row.declaredBy === 'A Jira user' ? 'Declared by a Jira user' : row.declaredBy}</span></td>
+      <td>{percent(row.confidence)}</td><td>{row.n ? row.kept + ' of ' + row.n : 'Not due yet'}</td><td>{row.brier?.toFixed(3) ?? '—'}</td></tr>)}</tbody></table>
+    <p className="muted">A lower Brier score means smaller errors. Zero is perfect.</p></div>;
 }
 function Scores({ rows }: { rows: Track[] }) {
   return <div className="table-scroll"><table><caption className="sr">Forecast scores</caption><thead><tr><th scope="col">Forecaster</th><th scope="col">Resolved</th><th scope="col">Brier score</th><th scope="col">Log loss</th></tr></thead>

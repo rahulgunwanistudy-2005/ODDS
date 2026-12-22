@@ -37,6 +37,8 @@ for (const theme of ['light', 'dark']) {
     await expect(page.getByRole('heading', { name: 'Your calibration' })).toBeVisible();
     await page.getByRole('tab', { name: 'Agents' }).click();
     await expect(page.getByRole('heading', { name: 'Agent track records' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: '0 of 1' })).toBeVisible();
+    await accessible(page);
   });
   test('issue forecast and reality check · ' + theme, async ({ page }) => {
     await page.goto('/?surface=panel&theme=' + theme);

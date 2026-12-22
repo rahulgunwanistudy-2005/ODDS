@@ -56,7 +56,7 @@ export async function ask(method: string, payload: Record<string, unknown>) {
   if (method === 'admin') return { projects: [{ project, settings: preferences }], budget: { cap: 1, reserved: 0, month: new Date(now).toISOString().slice(0, 7) } };
   if (method === 'settings') Object.assign(preferences, payload);
   if (method === 'calibration') return {
-    private: { label: 'Your forecasts', n: 0, brier: null, logLoss: null }, bins: [], leaderboard: [], agents: [], optedIn: false, label: '',
+    private: { label: 'Your forecasts', n: 0, confidence: null, kept: 0, brier: null, logLoss: null }, bins: [], leaderboard: [], agents: [{ label: 'Release helper', declaredBy: 'A Jira user', n: 1, confidence: 0.8, kept: 0, brier: 0.64, logLoss: 1.609 }], optedIn: false, label: '',
   };
   if (method === 'demo') { seedProgress += 11; return { project: { key: 'ODDSDEMO' }, done: Math.min(41, seedProgress), total: 41, complete: seedProgress >= 41 }; }
   return { saved: true };

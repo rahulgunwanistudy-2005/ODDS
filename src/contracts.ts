@@ -40,7 +40,7 @@ export type QuestionView = ReturnType<typeof publicView> & {
   reality: { since: number; canAct: boolean; holdHours: number } | null;
 };
 export type BoardRow = Pick<QuestionView, 'question' | 'resolution' | 'current' | 'onTrack' | 'reality'>;
-export type Track = { label: string; declaredBy?: string; n: number; brier: number | null; logLoss: number | null; calibration?: ReturnType<typeof import('@odds/engine').reliability> };
+export type Track = { label: string; declaredBy?: string; n: number; confidence: number | null; kept: number; brier: number | null; logLoss: number | null; calibration?: ReturnType<typeof import('@odds/engine').reliability> };
 export type CalibrationView = {
   private: Track; bins: import('@odds/engine').Observation[];
   leaderboard: Track[]; agents: Track[]; optedIn: boolean; label: string;
