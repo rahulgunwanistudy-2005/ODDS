@@ -1,5 +1,5 @@
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
+  id: ari:cloud:ecosystem::app/f0b3ad5f-3afb-4d79-a381-0bb10f16fed2
   runtime:
     name: nodejs22.x
     architecture: arm64
@@ -49,7 +49,6 @@ modules:
   sql:
     - key: odds-db
       engine: mysql
-      dareCompliant: true
   llm:
     - key: odds-context-model
       model: [claude]
