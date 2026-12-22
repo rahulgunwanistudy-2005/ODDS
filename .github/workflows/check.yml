@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   app:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       tidb:
         image: pingcap/tidb:v8.5.1
