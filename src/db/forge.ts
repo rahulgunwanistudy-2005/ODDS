@@ -1,4 +1,4 @@
-import sql, { migrationRunner } from '@forge/sql';
+import { migrationRunner, sql } from '@forge/sql';
 import { migrations } from './schema.ts';
 import { Store } from './store.ts';
 

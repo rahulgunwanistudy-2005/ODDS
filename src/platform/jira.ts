@@ -1,4 +1,4 @@
-import api, { route } from '@forge/api';
+import { asApp, asUser, route } from '@forge/api';
 import type { APIResponse } from '@forge/api';
 import { AppError, JiraError } from '../errors.ts';
 
@@ -68,7 +68,7 @@ export class Jira {
   constructor(principal: 'user' | 'app') { this.principal = principal; }
 
   private async request<T>(path: Route, family: string, method = 'GET', body?: object): Promise<T> {
-    const client = this.principal === 'user' ? api.asUser() : api.asApp();
+    const client = this.principal === 'user' ? asUser() : asApp();
     const bucket = this.buckets.get(family) ?? new Bucket();
     this.buckets.set(family, bucket);
     for (let attempt = 0; ; attempt++) {

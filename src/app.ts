@@ -1,4 +1,4 @@
-import Resolver from '@forge/resolver';
+import ResolverModule from '@forge/resolver';
 import { z } from 'zod';
 import { describeOutside } from '@odds/engine';
 import { store } from './db/forge.ts';
@@ -23,6 +23,8 @@ async function result<T>(run: () => Promise<T>): Promise<Result<T>> {
     return { ok: false, kind: 'unavailable', message: 'Odds could not complete the request. Try again shortly.' };
   }
 }
+// In a module project the CommonJS default import is the whole module, so the class sits one level down.
+const Resolver = (ResolverModule as unknown as { default?: typeof ResolverModule }).default ?? ResolverModule;
 const resolver = new Resolver();
 const define = <T>(key: string, run: (payload: unknown, session: Session) => Promise<T>) =>
   resolver.define<unknown, Result<T>>(key, ({ payload, context }) => result(() => run(payload, service.userSession(context.accountId))));
